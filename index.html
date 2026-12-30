@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ramen Boy · Izakaya Como — Esperienza</title>
+<meta name="robots" content="noindex,nofollow"><!-- propuesta: quitar esta línea al publicar el sitio oficial -->
+<meta name="description" content="Ramen Boy, izakaya a Como e Ponte Tresa. Entra nel locale, scegli il tuo ramen, prenota il tuo sgabello.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;900&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Unbounded';src:url(fonts/unbounded-latin-wght-normal.woff2) format('woff2');font-weight:200 900;font-display:swap}
+:root{
+  --ink:#0b0705; --wood:#1a110b; --paper:#f4e9d6; --red:#e03131; --red2:#b81f24;
+  --gold:#e8b86a; --glass:rgba(18,12,8,.62); --line:rgba(255,235,205,.16);
+  --ease:cubic-bezier(.22,.8,.2,1);
+  --f-disp:'Unbounded',system-ui,sans-serif; --f-jp:'Noto Serif JP',serif; --f-ui:'Noto Sans JP',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--f-ui);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ===== ESCENA (barra) ===== */
+#scene{position:fixed;inset:0;overflow:hidden;z-index:1;cursor:grab;touch-action:none;background:#120a06}
+#scene.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;transition:transform 1.4s var(--ease)}
+#world.free{transition:none}
+#world .bg{position:absolute;inset:0;background:url(img/barra.webp) center/cover no-repeat;filter:saturate(1.08) contrast(1.04)}
+#world .glow{position:absolute;inset:0;background:
+  radial-gradient(ellipse 40% 35% at 50% 30%,rgba(255,190,100,.20),transparent 70%),
+  radial-gradient(ellipse 120% 90% at 50% 50%,transparent 55%,rgba(5,3,2,.75) 100%);mix-blend-mode:normal;pointer-events:none;animation:flicker 5s infinite alternate}
+@keyframes flicker{0%{opacity:.85}30%{opacity:1}55%{opacity:.9}100%{opacity:1}}
+#world .steam{position:absolute;width:3%;height:12%;left:0;top:0;pointer-events:none;opacity:.0;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.55),transparent 65%);filter:blur(10px);animation:steam 4.2s ease-in infinite}
+@keyframes steam{0%{transform:translateY(0) scaleX(.7);opacity:0}25%{opacity:.5}100%{transform:translateY(-70%) scaleX(1.5);opacity:0}}
+
+/* Hotspots */
+.hs{position:absolute;transform:translate(-50%,-50%) scale(var(--iz,1));transition:transform 1.4s var(--ease);opacity:0;z-index:4}
+body.ui-on .hs{opacity:1}
+.hs .dot{width:30px;height:30px;border:1.5px solid rgba(255,240,210,.9);background:rgba(20,12,8,.55);backdrop-filter:blur(4px);display:grid;place-items:center;font-size:18px;line-height:1;position:relative;transition:.3s var(--ease)}
+.hs .dot::before{content:"";position:absolute;inset:-1.5px;border:1.5px solid var(--red);animation:ping 2.2s ease-out infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.2);opacity:0}}
+.hs:hover .dot,.hs:focus-visible .dot{background:var(--red);transform:rotate(90deg) scale(1.1)}
+.hs .tag{position:absolute;left:44px;top:50%;transform:translateY(-50%) translateX(-6px);white-space:nowrap;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);padding:8px 12px;font-size:11px;letter-spacing:.08em;opacity:0;pointer-events:none;transition:.35s var(--ease)}
+.hs .tag b{display:block;font-family:var(--f-disp);font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+.hs .tag small{display:block;margin-top:3px;font-size:10.5px;color:rgba(244,233,214,.7);letter-spacing:.02em}
+.hs:hover .tag,.hs:focus-visible .tag,.hs.on .tag{opacity:1;transform:translateY(-50%)}
+.hs.flip .tag{left:auto;right:44px}
+
+/* Petali */
+#petals{position:fixed;inset:0;z-index:40;pointer-events:none}
+
+/* ===== UI ===== */
+#ui{position:fixed;inset:0;z-index:10;pointer-events:none}
+#ui>*{pointer-events:auto}
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line)}
+.rv{opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+body.ui-on #petals{z-index:5}
+body.ui-on .rv{opacity:1;transform:none}
+body.ui-on .rv.d1{transition-delay:.15s}body.ui-on .rv.d2{transition-delay:.3s}body.ui-on .rv.d3{transition-delay:.45s}body.ui-on .rv.d4{transition-delay:.6s}body.ui-on .rv.d5{transition-delay:.75s}
+
+header{position:absolute;top:18px;left:18px;right:18px;height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 12px;gap:16px}
+.brand{display:flex;align-items:center;gap:11px}
+.seal{width:36px;height:36px;background:var(--red);display:grid;place-items:center;font-family:var(--f-jp);font-weight:900;font-size:20px;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.brand .w{font-family:var(--f-disp);font-weight:800;font-size:15px;letter-spacing:.06em;line-height:1}
+.brand .j{display:block;font-family:var(--f-jp);font-size:10px;letter-spacing:.2em;color:rgba(244,233,214,.65);margin-top:5px;font-weight:600}
+@keyframes blink{50%{opacity:.2}}
+nav ul{display:flex;gap:30px;list-style:none}
+nav a{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(244,233,214,.75);text-decoration:none;padding:6px 0;position:relative;transition:color .3s}
+nav a::after{content:"";position:absolute;left:0;bottom:0;height:1.5px;width:0;background:var(--red);transition:width .4s var(--ease)}
+nav a:hover,nav a.act{color:#fff}nav a:hover::after,nav a.act::after{width:100%}
+.cta{background:var(--red);color:#fff;font-weight:700;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;padding:14px 20px;position:relative;overflow:hidden;transition:background .3s}
+.cta:hover{background:var(--red2)}
+.cta::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:sheen 3.8s infinite}
+@keyframes sheen{0%,60%{left:-60%}100%{left:130%}}
+
+/* Panel izquierdo */
+#explore{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:210px;padding:16px}
+body.ui-on #explore.rv{transform:translateY(-50%)}
+#explore.rv{transform:translateY(calc(-50% + 14px))}
+#explore h3{font-family:var(--f-disp);font-size:10px;letter-spacing:.16em;font-weight:600;margin-bottom:12px;color:rgba(244,233,214,.8)}
+#explore button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;margin-bottom:6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;border:1px solid transparent;color:rgba(244,233,214,.75);transition:.3s var(--ease)}
+#explore button::before{content:"";width:6px;height:6px;border:1px solid currentColor;transform:rotate(45deg);flex:none;transition:.3s}
+#explore button:hover{background:rgba(255,255,255,.06);color:#fff}
+#explore button.act{border-color:var(--gold);color:#fff;background:rgba(232,184,106,.12)}
+#explore button.act::before{background:var(--gold);border-color:var(--gold)}
+
+/* Cards derecha */
+#right{position:absolute;right:18px;bottom:72px;width:262px;display:flex;flex-direction:column;gap:10px}
+.card{padding:14px}
+.card h4{font-family:var(--f-disp);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;margin-bottom:10px}
+.btn2{display:block;width:100%;text-align:center;border:1px solid var(--line);background:rgba(255,255,255,.07);padding:10px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;transition:.3s var(--ease)}
+.btn2:hover{background:var(--paper);color:var(--ink)}
+.dish{display:flex;gap:12px;align-items:center}
+.dish .ph{width:74px;height:74px;flex:none;background:radial-gradient(circle,rgba(255,170,80,.25),transparent 70%);display:grid;place-items:center;font-size:40px;position:relative}
+.dish .ph img{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6));animation:floaty 5s ease-in-out infinite}
+@keyframes floaty{50%{transform:translateY(-4px) rotate(2deg)}}
+.dish b{display:block;font-size:13px;line-height:1.25;margin-bottom:3px}
+.dish small{display:block;font-size:10.5px;color:var(--gold);letter-spacing:.06em;margin-bottom:8px}
+.dish .btn2{padding:7px;font-size:9.5px}
+
+/* Barra inferior */
+#hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:18px;padding:11px 18px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,233,214,.75);white-space:nowrap}
+#hint span{display:flex;gap:8px;align-items:center}
+#hint i{font-style:normal;color:var(--red)}
+body.ui-on #hint.rv{transform:translateX(-50%)}
+#hint.rv{transform:translateX(-50%) translateY(14px)}
+
+/* Compás */
+#compass{position:absolute;left:18px;bottom:18px;width:76px;height:76px;display:grid;place-items:center;font-family:var(--f-jp);font-weight:900;font-size:20px}
+#compass::before{content:"";position:absolute;inset:10px;border:1px solid var(--line);transform:rotate(45deg)}
+#compass b{position:absolute;font-size:9px;font-family:var(--f-ui);font-weight:500;color:rgba(244,233,214,.55)}
+#compass .n{top:5px}#compass .s{bottom:5px}#compass .e{right:7px}#compass .w{left:7px}
+#compass .needle{position:absolute;width:2px;height:26px;background:linear-gradient(var(--red) 50%,var(--paper) 50%);transform:rotate(var(--r,0deg));transition:transform .4s}
+
+/* Drawer */
+#drawer{position:fixed;top:0;right:0;height:100%;width:min(440px,100vw);z-index:60;transform:translateX(105%);transition:transform .8s var(--ease);padding:84px 30px 30px;border-left:1px solid var(--line);background:rgba(14,9,6,.86);backdrop-filter:blur(22px);overflow:auto}
+#drawer.open{transform:none}
+#drawer .x{position:absolute;top:22px;right:22px;width:40px;height:40px;border:1px solid var(--line);font-size:18px;transition:.3s}
+#drawer .x:hover{background:var(--red);border-color:var(--red)}
+#drawer .kick{font-size:10.5px;letter-spacing:.22em;color:var(--red);text-transform:uppercase;font-weight:700}
+#drawer h2{font-family:var(--f-disp);font-weight:800;font-size:26px;margin:10px 0 6px;line-height:1.15}
+#drawer .jp{font-family:var(--f-jp);color:var(--gold);letter-spacing:.3em;font-size:13px;margin-bottom:18px}
+#drawer p{font-size:14px;line-height:1.7;color:rgba(244,233,214,.82);margin-bottom:16px}
+#drawer .big{aspect-ratio:1;background:radial-gradient(circle,rgba(255,150,60,.22),transparent 68%);display:grid;place-items:center;font-size:110px;margin:6px 0 18px;position:relative}
+#drawer .big img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 22px rgba(0,0,0,.65))}
+#drawer .price{font-family:var(--f-disp);font-size:22px;color:var(--gold);margin-bottom:18px}
+#drawer .ph-note{border:1px dashed var(--line);padding:12px;font-size:12px;color:rgba(244,233,214,.6);margin-top:8px}
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);z-index:55;opacity:0;pointer-events:none;transition:.6s}
+#shade.on{opacity:1;pointer-events:auto}
+
+/* ===== INTRO ===== */
+#intro{position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center;transition:opacity 1.6s ease;pointer-events:all}
+#intro.fade{opacity:0;pointer-events:none}
+#logoIntro{text-align:center;opacity:0;transform:scale(.94);transition:opacity 1.6s ease,transform 5s linear,filter 1.2s}
+#logoIntro.in{opacity:1;transform:scale(1)}
+#logoIntro.out{opacity:0;filter:blur(8px);transform:scale(1.06);transition:opacity 1s ease,transform 1.4s ease,filter 1s}
+#logoIntro .seal{width:84px;height:84px;font-size:46px;margin:0 auto 22px;transform:scale(0) rotate(-90deg);transition:transform 1.1s var(--ease) .2s}
+#logoIntro.in .seal{transform:none}
+#logoIntro .w{font-family:var(--f-disp);font-weight:800;font-size:clamp(34px,7vw,76px);letter-spacing:.1em;line-height:1;display:block}
+#logoIntro .w span{display:inline-block;opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+#logoIntro.in .w span{opacity:1;transform:none}
+#logoIntro .j{display:block;font-family:var(--f-jp);font-weight:600;letter-spacing:.55em;color:var(--gold);font-size:clamp(12px,1.8vw,18px);margin-top:18px;padding-left:.55em}
+#logoIntro .line{height:1px;width:0;background:linear-gradient(90deg,transparent,var(--red),transparent);margin:20px auto 0;transition:width 1.8s var(--ease) .9s}
+#logoIntro.in .line{width:min(420px,70vw)}
+#logoIntro .sub{display:block;margin-top:14px;font-size:10.5px;letter-spacing:.34em;color:rgba(244,233,214,.55);text-transform:uppercase}
+.hlogo{height:84px;width:auto;margin:14px 0 0 2px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.7))}
+.ilogo{display:block;margin:0 auto;width:min(380px,68vw);height:auto;clip-path:circle(0% at 50% 50%);transition:clip-path 2.2s var(--ease)}
+#logoIntro.in .ilogo{clip-path:circle(75% at 50% 50%)}
+#skip{position:fixed;right:18px;bottom:18px;z-index:50;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,233,214,.6);border:1px solid var(--line);padding:9px 14px;background:rgba(0,0,0,.35);transition:.3s}
+#skip:hover{color:#fff;border-color:var(--paper)}
+body.ui-on #skip,body.skip #skip{display:none}
+
+/* Scena iniziale: lejos y oscura → zoom in */
+#world{filter:brightness(.35) blur(2px)}
+body.zoom #world{filter:none;transition:transform 4s cubic-bezier(.16,.75,.2,1),filter 1.6s ease}
+body.zoom.settled #world{transition:transform 1.4s var(--ease)}
+body.zoom.settled #world.free{transition:none}
+
+/* ===== Mobile ===== */
+#mright{display:none;position:absolute;left:10px;right:10px;bottom:74px}
+
+#mnav{display:none}
+@media (max-width:900px){
+  nav{display:none}
+  header{top:10px;left:10px;right:10px;height:54px}
+  .hlogo{height:70px}
+  .cta{padding:11px 13px;font-size:10px}
+  #explore{left:0;right:0;top:auto;bottom:0;width:auto;transform:none!important;padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;overflow-x:auto;border-width:1px 0 0}
+  #explore h3{display:none}
+  #explore button{width:auto;flex:none;margin:0;white-space:nowrap;padding:10px 12px}
+  #right,#compass,#hint{display:none}
+  #mright{display:block}
+  .hs .tag{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  #world,#logoIntro,.rv{transition-duration:.01s!important}
+  .cta::after,.hs .dot::before,.steam,#world .glow{animation:none}
+}
+
+body.rx-go #ui>*,body.rx-go .hs{opacity:0!important;pointer-events:none!important;transition:opacity .35s!important}
+
+/* ===== PANTALLA DEL RAMEN ===== */
+#rx{--deep:#1c0a04;--mid:#7a3209;--glow:#f0a13a;--sec:#b8401a;
+  --cx:67vw;--cy:53vh;--sz:min(48vw,82vh);
+  position:fixed;inset:0;z-index:50;overflow:hidden;visibility:hidden;touch-action:pan-y;color:var(--paper)}
+#rx.on{visibility:visible}
+#rx .bgs{position:absolute;inset:0;clip-path:circle(0 at var(--ox,50%) var(--oy,50%))}
+#rx .bg{position:absolute;inset:0;overflow:hidden;background:linear-gradient(112deg,var(--deep) 12%,var(--mid) 68%,var(--sec) 115%)}
+#rx .bg::before{content:"";position:absolute;inset:-25%;background:
+   radial-gradient(circle 46vmax at 64% 52%,var(--glow) 0,transparent 68%),
+   radial-gradient(ellipse 45% 55% at 92% 12%,var(--sec),transparent 70%),
+   radial-gradient(ellipse 50% 45% at 26% 100%,var(--mid),transparent 72%);
+  opacity:.82;animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{0%{transform:translate(-2%,1.5%) scale(1)}100%{transform:translate(2%,-2%) scale(1.07)}}
+#rx .bg::after{content:"";position:absolute;inset:0;background:
+   linear-gradient(90deg,rgba(0,0,0,.42),transparent 52%),
+   radial-gradient(ellipse 85% 85% at 60% 50%,transparent 55%,rgba(0,0,0,.5) 100%)}
+#rx .grain{position:absolute;inset:0;opacity:.13;mix-blend-mode:overlay;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+#rx .bits{position:absolute;inset:0;pointer-events:none}
+#rx .bits>*{position:absolute;left:var(--l);top:var(--t);width:var(--w);filter:blur(var(--b,0)) drop-shadow(0 10px 12px rgba(0,0,0,.4));animation:bob var(--d,9s) ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(-14px) rotate(var(--r0,-12deg))}to{transform:translateY(16px) rotate(var(--r1,22deg))}}
+
+#rx .stage{position:absolute;left:var(--cx);top:var(--cy);width:var(--sz);height:var(--sz);margin:calc(var(--sz)/-2) 0 0 calc(var(--sz)/-2);transition:transform .9s var(--ease)}
+#rx.info .stage{transform:scale(1.05)}
+#rx .mover{position:absolute;inset:0;display:block;width:100%;height:100%}
+#rx .mover::before{content:"";position:absolute;inset:9% 7% 1%;border-radius:50%;background:rgba(0,0,0,.6);filter:blur(34px);transform:translateY(7%)}
+#rx .spin{position:absolute;inset:0;width:100%;height:100%;will-change:transform;-webkit-user-drag:none;user-select:none}
+#rx .vap{position:absolute;left:28%;top:6%;width:44%;height:56%;pointer-events:none;filter:blur(18px);background:radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.3),transparent 66%);animation:vap 5s ease-in infinite}
+#rx .vap.b{left:42%;animation-delay:-2.5s}
+@keyframes vap{0%{transform:translateY(18%) scaleX(.6);opacity:0}30%{opacity:.75}100%{transform:translateY(-52%) scaleX(1.3);opacity:0}}
+
+/* llamadas a ingredientes */
+#rx .calls{position:absolute;inset:0;pointer-events:none}
+#rx .calls svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#rx .calls path{fill:none;stroke:rgba(255,244,222,.85);stroke-width:.26;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .35s}
+#rx .calls circle{fill:var(--paper);stroke:rgba(0,0,0,.5);stroke-width:.5;opacity:0;transition:opacity .3s}
+#rx .calls span{position:absolute;transform:translateY(-50%);padding:8px 12px;font-size:11.5px;font-weight:500;letter-spacing:.03em;line-height:1.3;max-width:170px;width:max-content;background:rgba(12,7,4,.72);border:1px solid rgba(255,240,215,.28);opacity:0;transition:opacity .3s}
+#rx .calls span.L{transform:translate(-100%,-50%)}
+#rx.info.still .calls path{stroke-dashoffset:0;transition:stroke-dashoffset .8s var(--ease) calc(var(--i)*.1s)}
+#rx.info.still .calls circle{opacity:1;transition-delay:calc(var(--i)*.1s)}
+#rx.info.still .calls span{opacity:1;transition-delay:calc(var(--i)*.1s + .4s)}
+
+/* texto */
+#rx .txt{position:absolute;left:5.2vw;top:53%;transform:translateY(-50%);width:min(37vw,560px)}
+#rx h2{font-family:var(--f-disp);font-weight:800;font-size:clamp(32px,4.3vw,70px);line-height:1.02;letter-spacing:-.015em;text-wrap:balance}
+#rx .tjp{font-family:var(--f-jp);font-weight:600;font-size:clamp(14px,1.3vw,19px);letter-spacing:.18em;margin-top:14px;color:rgba(255,240,215,.88)}
+#rx .pr{font-family:var(--f-disp);font-weight:600;font-size:clamp(22px,2vw,31px);margin:22px 0 0}
+#rx .more{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .7s var(--ease),opacity .5s,visibility 0s .7s}
+#rx .more>div{overflow:hidden;min-height:0}
+#rx .more p{font-size:15.5px;line-height:1.65;color:rgba(250,241,226,.95);padding-top:18px;max-width:52ch}
+#rx .more ul{display:none;flex-wrap:wrap;gap:6px;list-style:none;padding-top:14px}
+#rx .more li{font-size:11.5px;padding:5px 9px;border:1px solid rgba(255,240,215,.32)}
+#rx.info .more{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .7s var(--ease),opacity .7s .15s,visibility 0s}
+#rx .acts{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+#rx .acts button{padding:15px 22px;font-size:13px;font-weight:700;letter-spacing:.03em;transition:.3s var(--ease)}
+#rx .acts .p{background:var(--paper);color:#1a0d06}#rx .acts .p:hover{background:#fff}
+#rx .acts .q{border:1px solid rgba(255,240,215,.5)}#rx .acts .q:hover{background:rgba(255,255,255,.14)}
+#rx .mover:focus{outline:none}#rx .mover:focus-visible .spin{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff)}
+#rx button:not(.mover):focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* navegación */
+#rx .top{position:absolute;left:2.4vw;right:2.4vw;top:20px;display:flex;justify-content:space-between;align-items:center}
+#rx .top img{height:78px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}
+#rx .back{padding:13px 18px;font-size:13px;font-weight:600;border:1px solid rgba(255,240,215,.4);background:rgba(0,0,0,.22);transition:.3s}
+#rx .back:hover{background:var(--paper);color:#1a0d06}
+#rx .in{opacity:0;transition:opacity .5s}
+#rx.ready .in{opacity:1}
+#rx .txt>*{transition:opacity .45s,transform .6s var(--ease)}
+#rx.sw .txt>*{opacity:0;transform:translateX(-18px)}
+
+@media (max-width:900px){
+  #rx{--cx:50vw;--cy:calc(84px + min(42vw,21vh));--sz:min(92vw,46vh)}
+  #rx .bg{background:linear-gradient(180deg,var(--mid),var(--deep) 78%)}
+  #rx .bg::before{background:radial-gradient(circle 62vmin at 50% 34%,var(--glow) 0,transparent 72%),radial-gradient(ellipse 60% 35% at 100% 5%,var(--sec),transparent 72%),radial-gradient(ellipse 70% 25% at 0% 100%,var(--mid),transparent 75%)}
+  #rx .bg::after{background:linear-gradient(180deg,rgba(0,0,0,.25),transparent 22%,transparent 40%,rgba(0,0,0,.45) 60%)}
+  #rx .txt{transition:top .7s var(--ease);left:22px;right:22px;width:auto;top:calc(96px + min(88vw,44vh));bottom:74px;transform:none;overflow-y:auto}
+  #rx h2{font-size:clamp(26px,8vw,40px)}
+  #rx .tjp{margin-top:8px}#rx .pr{margin-top:10px}
+  #rx .more p{font-size:14.5px;line-height:1.55;padding-top:12px}
+  #rx .calls{display:none}
+  #rx .bits>:nth-child(3),#rx .bits>:nth-child(7),#rx .bits>:nth-child(8){display:none}
+  #rx.info .stage{transform:translateY(-22px) scale(.86)}#rx.info .txt{top:calc(52px + min(88vw,44vh))}
+  #rx .acts{margin-top:16px}#rx .acts button{padding:13px 17px}
+  #rx .top{top:12px;left:14px;right:14px}#rx .top img{height:60px}
+}
+@media (max-width:900px) and (max-height:700px){#rx{--sz:min(80vw,38vh);--cy:calc(66px + 19vh)}#rx .txt{top:calc(72px + 38vh)}}
+@media (min-width:901px) and (max-height:640px){#rx h2{font-size:34px}#rx .more p{font-size:14px;line-height:1.5}#rx .acts{margin-top:16px}}
+@media (prefers-reduced-motion:reduce){#rx .bg::before,#rx .bits>*,#rx .vap{animation:none}}
+
+/* ===== v4: barra tipo referencia y esquinas redondeadas ===== */
+:root{--r:16px;--rs:10px}
+header{height:72px;border-radius:var(--r);padding:0 14px 0 18px;z-index:5;background:rgba(24,15,10,.72)}
+.glass,.card,#explore,#hint{border-radius:var(--r)}
+.brand{gap:13px;flex:none}.brand>div{display:flex;flex-direction:column;align-items:flex-start}
+.brand .bi{height:29px;width:auto}.brand .bn{width:148px;height:auto;display:block}
+.brand .j{margin-top:6px;letter-spacing:.3em;font-size:10px;color:rgba(255,244,228,.78)}
+.ctl{display:flex;align-items:center;gap:8px;flex:none}
+.cb{height:44px;min-width:44px;padding:0 11px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid rgba(255,235,205,.22);background:rgba(255,255,255,.07);border-radius:var(--rs);font-size:13px;transition:background .25s,border-color .25s}
+.cb:hover,.lang.open .cb{background:rgba(255,255,255,.17)}.cb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cb .ch{width:14px;transition:transform .25s}.lang.open .ch{transform:rotate(180deg)}
+.sb.on{border-color:var(--gold);color:var(--gold)}.sb.on .sl{display:none}
+.lang{position:relative}.lm{position:absolute;top:52px;right:0;min-width:140px;padding:6px;background:rgba(24,15,10,.97);border:1px solid rgba(255,235,205,.22);border-radius:14px;opacity:0;visibility:hidden;transform:translateY(-6px);transition:.22s var(--ease);z-index:9}
+.lang.open .lm{opacity:1;visibility:visible;transform:none}
+.lm button{display:block;width:100%;text-align:left;padding:11px 12px;font-size:14px;border-radius:9px}.lm button:hover{background:rgba(255,255,255,.1)}.lm button[aria-current=true]{color:var(--gold);font-weight:700}
+.cta{border-radius:var(--rs);height:44px;padding:0 20px;letter-spacing:.05em;font-size:13px}
+.btn2,#explore button,#skip,.ph-note,#drawer .x{border-radius:var(--rs)!important}.hs .tag{border-radius:12px}
+#explore h3,.card h4{text-transform:none;letter-spacing:.02em;font-size:12.5px}#explore button{text-transform:none;letter-spacing:.01em;font-size:13px}
+#explore button::before{border-radius:50%;transform:none}
+.btn2{text-transform:none;letter-spacing:.01em;font-size:12.5px}.dish .btn2{font-size:12px}
+.hs .dot,.hs .dot::before,#compass,#compass::before{border-radius:50%}
+#hint{text-transform:none;letter-spacing:.01em;font-size:12px}#hint u{text-decoration:none}#hint i{font-size:8px}
+#drawer{border-radius:22px 0 0 22px}#drawer .cta{height:50px}
+#rx .acts button,#rx .back{border-radius:var(--rs)}#rx .calls span{border-radius:9px}
+#rx,#scene,html,body{overflow:clip}
+#world::after{content:"";position:absolute;inset:-2px;box-shadow:inset 0 0 130px 90px #000;pointer-events:none;transition:opacity 3s ease}body.zoom #world::after{opacity:0}#scene{background:#000}
+@media (max-width:1100px) and (min-width:901px){nav ul{gap:18px}.brand .bi{display:none}}
+@media (max-width:900px){
+  header{height:60px;padding:0 8px 0 12px;border-radius:14px}.brand .bi{display:none!important}.brand .bn{width:104px}.brand .j{font-size:8px;margin-top:5px}
+  .ctl{gap:6px}.cb{min-width:40px;height:42px;padding:0 8px;gap:4px}.lang svg:first-child{display:none}.cta{height:42px;padding:0 12px;font-size:12px}
+  #explore{border-radius:16px 16px 0 0}#mright .cta{height:48px;font-size:14px}#drawer{border-radius:0}
+  #rx .txt{padding-top:3px}#rx .top .bn{width:104px}#rx .back{height:42px;padding:0 10px;font-size:12px}
+}
+
+/* ===== PUERTAS (img/porte.webp, 16:9): hojas centrales correderas + marco fijo ===== */
+#doors{position:fixed;z-index:20;left:50%;top:50%;width:max(100vw,177.78vh);aspect-ratio:16/9;transform:translate(-50%,-50%);cursor:pointer;--gap:0%;visibility:hidden}
+#doors.on{visibility:visible}
+#doors div,#doors i{position:absolute;inset:0;pointer-events:none}#doors i{background:url(img/porte.webp) center/100% 100% no-repeat}
+.dw{transition:transform .5s var(--ease)}
+.dw i{filter:brightness(.97)}
+.dw.l i{clip-path:inset(0 50% 0 21.6%)}.dw.r i{clip-path:inset(0 21.6% 0 50%)}
+.fr{filter:drop-shadow(0 0 14px rgba(0,0,0,.55));transform-origin:50% 52%}
+.fr.l i{clip-path:inset(0 78.27% 0 0)}.fr.r i{clip-path:inset(0 0 0 78.2%)}
+.fr b{position:absolute;width:19%;aspect-ratio:.8;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(255,196,96,.5),transparent 66%);mix-blend-mode:soft-light;animation:flicker 3.5s infinite alternate}
+#doors.idle .dw.l{animation:peekL 5s 1.2s infinite}#doors.idle .dw.r{animation:peekR 5s 1.2s infinite}
+@keyframes peekL{0%,12%,100%{transform:none}5%{transform:translateX(-.7%)}}@keyframes peekR{0%,12%,100%{transform:none}5%{transform:translateX(.7%)}}
+#doors.hint .dw{animation:none!important}#doors.hint .dw.l{transform:translateX(-1.6%)}#doors.hint .dw.r{transform:translateX(1.6%)}
+#doors.opening .dw{animation:none!important;transition:transform 1.9s cubic-bezier(.62,.02,.2,1)}
+#doors.opening .dw.l{transform:translateX(-28.7%)}#doors.opening .dw.r{transform:translateX(28.7%)}
+#doors.pass .fr,#doors.pass .dw{transition:transform 1.7s cubic-bezier(.6,0,.5,1),opacity .5s 1.1s}
+#doors.pass .fr{transform:scale(2.3);opacity:0}#doors.pass .dw{opacity:0;transition:opacity .1s}
+#enter{position:fixed;z-index:45;left:50%;bottom:7vh;transform:translate(-50%,16px);display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;visibility:hidden;transition:.5s var(--ease)}
+#enter.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#enter .cta{height:54px;min-width:190px;font-size:16px;border-radius:14px;box-shadow:0 10px 30px rgba(40,15,5,.5)}
+#goMute{font-size:13px;padding:9px 14px;border-radius:10px;background:rgba(24,13,7,.82);color:var(--paper)}#goMute:hover{background:#180d07}
+#enter button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#skip{background:rgba(24,13,7,.75);color:var(--paper);text-transform:none;letter-spacing:.01em;font-size:12.5px}
+@media (max-width:900px){#enter{bottom:11vh}#skip{top:14px;bottom:auto;right:14px}}
+
+/* ===== MODO LIGERO (lo activa el JS si la página va lenta) ===== */
+#rx .prl{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin-top:22px}#rx .prl .pr{margin:0}#rx #rxT{font-size:15px;color:rgba(255,242,220,.9)}
+#rx .txt{top:50%}
+#rx .back{height:44px;padding:0 14px 0 0;border:0;background:none;font-size:14.5px;font-weight:500;color:rgba(255,244,228,.88)}#rx .back:hover{background:none;color:#fff;text-decoration:underline;text-underline-offset:5px}
+#rx .pager{position:absolute;left:calc(5.2vw - 14px);bottom:3.6vh;display:flex;align-items:center;gap:2px;color:rgba(255,244,228,.85)}
+#rx .pager button{width:44px;height:44px;font-size:28px;line-height:1;padding-bottom:4px;border-radius:50%;transition:background .25s}#rx .pager button:hover{background:rgba(255,255,255,.15);color:#fff}
+#rx .pager span{min-width:46px;text-align:center;font-size:14.5px;font-variant-numeric:tabular-nums}#rx .pager b{font-weight:700;color:#fff}
+@media (max-width:900px){#rx .prl{margin-top:10px}#rx .txt{top:calc(96px + min(88vw,44vh))}#rx .back{font-size:14px;padding:0 10px 0 0}#rx .pager{left:0;right:0;justify-content:center;bottom:12px}#rx .pager button{width:52px}}
+@media (max-width:900px) and (max-height:700px){#rx .txt{top:calc(72px + 38vh)}#rx.info .txt{top:calc(34px + 38vh);bottom:62px}#rx.info .stage{transform:translateY(-20px) scale(.84)}}
+body.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.lite .glass,body.lite header{background:rgba(26,16,10,.93)}body.lite #drawer{background:#160d08}
+body.lite .steam,body.lite .vap,body.lite .grain{display:none}
+body.lite #world .glow,body.lite #rx .bg::before,body.lite .fr b,body.lite .hs .dot::before,body.lite .cta::after{animation:none}
+body.lite #world .bg,body.lite #rx .bits>*,body.lite .fr{filter:none}
+body.lite #world{transition-property:transform!important}
+body.lite2 #rx .bits>*{animation:none}body.lite2 #petals{display:none}
+
+/* ===== BARRA DE LOS SAKE ===== */
+#shelf{position:fixed;inset:0;z-index:48;background:#1a0f08;visibility:hidden;opacity:0;transition:opacity .6s ease,visibility 0s .6s;overflow:clip}
+#shelf.on{visibility:visible;opacity:1;transition:opacity .6s ease}
+#shelf .sc{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}#shelf .sc::-webkit-scrollbar{display:none}
+#shelf .sw{position:relative;width:max(100vw,177.78vh);aspect-ratio:2576/1449;top:calc((100vh - max(56.25vw,100vh))*.75);transform:scale(1.07);transform-origin:50% 70%;transition:transform 1.1s var(--ease)}
+#shelf.on .sw{transform:none}
+#shelf .sbg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#shelf .bt{position:absolute;padding:0;-webkit-tap-highlight-color:transparent}
+#shelf .bt img{position:relative;display:block;width:100%;height:100%;transition:transform .45s cubic-bezier(.25,1.5,.45,1),filter .35s;will-change:transform;-webkit-user-drag:none}
+#shelf .bt::before{content:"";position:absolute;left:9%;right:9%;bottom:.4%;height:3.6%;border-radius:50%;background:rgba(10,4,0,.75);filter:blur(5px);opacity:0;transition:opacity .35s}
+#shelf .bt.up img,#shelf .bt:focus-visible img{transform:translateY(-3.6%) rotate(-.9deg);filter:brightness(1.13) saturate(1.05)}
+#shelf .bt.up::before,#shelf .bt:focus-visible::before{opacity:1}
+#shelf .bt:focus-visible{outline:none}
+#shelf .bt.gone img{opacity:0;transition:none}
+#shelf .bt span{position:absolute;left:50%;top:102%;width:136%;transform:translate(-50%,6px);text-align:center;font-size:clamp(12px,1.02vw,16px);line-height:1.25;font-weight:600;color:#fff3dc;text-shadow:0 1px 3px #1a0a02,0 0 12px #1a0a02;opacity:0;transition:.3s var(--ease);pointer-events:none}
+#shelf .bt.up span,#shelf .bt:focus-visible span{opacity:1;transform:translate(-50%,0)}
+@media (hover:none){#shelf .bt span{opacity:1;transform:translate(-50%,0);width:106%;font-size:12px}}
+#shelf::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,8,2,.72),transparent 17%)}
+#shelf .top{position:absolute;z-index:2;left:2.4vw;right:2.4vw;top:20px;display:flex;justify-content:space-between;align-items:center}
+#shelf .back{height:44px;padding:0 15px;border-radius:10px;background:rgba(24,13,7,.72);font-size:14.5px;font-weight:500;color:#fff4e4}#shelf .back:hover{text-decoration:underline;text-underline-offset:5px}
+#shelf .cb{background:rgba(24,13,7,.6)}#shelf button:focus-visible:not(.bt){outline:2px solid #fff;outline-offset:3px;border-radius:8px}
+@media (max-width:900px){#shelf .top{top:12px;left:14px;right:14px}}
+/* detalle: la botella no gira como el plato, se mece */
+#rx .spin{object-fit:contain}
+#rx.sake{--sz:min(56vw,86vh);--cy:51vh}
+#rx.sake .vap{display:none}
+#rx.sake .mover::before{inset:auto 32% -2.5% 32%;height:8%;filter:blur(14px);transform:none}
+#rx.sake .spin{transform-origin:50% 88%}
+#rx .pv{display:inline-flex;flex-direction:column;gap:5px;margin-right:26px}#rx .pv small{font-family:var(--f-ui);font-weight:400;font-size:13.5px;color:rgba(255,242,220,.9)}
+#rx .pv:not(:first-child){font-size:.82em;justify-content:flex-end}
+#rx .tjp i{font-style:normal;font-family:var(--f-ui);font-weight:500;letter-spacing:.02em;font-size:15px;margin-left:14px;color:#fff}
+@media (max-width:900px){#rx.sake{--sz:44vh;--cy:calc(66px + 22vh)}#rx.sake .txt{top:calc(84px + 44vh)}#rx.sake.info .txt{top:calc(82px + 40vh)}#rx.sake.info .stage{transform:translateY(-16px) scale(.9)}#rx .pv{margin-right:20px}}
+
+#rx .nav{position:absolute;z-index:3;top:50%;display:grid;place-items:center;border-radius:50%;transition:opacity .5s,background .25s,transform .3s var(--ease)}
+#rx .nav svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#rx .next{right:2.2vw;width:60px;height:60px;margin-top:-30px;background:rgba(255,246,232,.94);color:#1a0d06;box-shadow:0 8px 24px rgba(0,0,0,.28)}#rx .next svg{width:26px}
+#rx .next:hover{background:#fff;transform:translateX(5px)}
+#rx .prev{left:.7vw;width:44px;height:44px;margin-top:-22px;color:rgba(255,244,228,.7)}#rx .prev svg{width:24px}#rx .prev:hover{color:#fff;background:rgba(255,255,255,.14)}
+@media (min-width:901px){#rx .pager button{display:none}#rx .pager{left:5.2vw;height:44px}#rx .pager span{text-align:left}}
+@media (max-width:900px){#rx .nav{display:none}}
+
+/* ===== v10: móvil ===== */
+#mtab{display:none}
+.fl{display:block;font-size:12.5px;color:rgba(244,233,214,.75)}.fl input{margin-top:5px;min-height:48px;-webkit-appearance:none;appearance:none}
+#drawer input,#drawer select,#drawer textarea{color-scheme:dark}
+@supports (height:100dvh){#shelf .sw{width:max(100vw,177.78dvh);top:calc((100dvh - max(56.25vw,100dvh))*.75)}}
+@media (max-width:900px){
+  #explore{display:none}
+  #mtab{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);padding:6px;gap:4px;background:rgba(24,15,10,.86)}
+  #mtab button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px 8px;border-radius:11px;font-size:13px;font-weight:600;color:#fff1dc}#mtab button:active{background:rgba(255,255,255,.14)}
+  #mtab i{font-style:normal;font-size:23px;line-height:1.1}
+  header{top:calc(10px + env(safe-area-inset-top))}
+  #rx .top,#shelf .top{top:calc(12px + env(safe-area-inset-top))}
+  #rx .pager{bottom:calc(8px + env(safe-area-inset-bottom))}
+  #rx .txt,#rx.sake .txt,#rx.info .txt,#rx.sake.info .txt{top:auto;bottom:calc(58px + env(safe-area-inset-bottom));max-height:calc(100% - 230px);overflow-y:auto;scrollbar-width:none}
+  #rx.info .stage,#rx.sake.info .stage{transform:translateY(var(--dy,0)) scale(var(--s,1))}
+  #rx h2{font-size:clamp(25px,7.4vw,38px)}#rx .acts{margin-top:14px}
+  #drawer input,#drawer select,#drawer textarea{font-size:16px!important}
+  #drawer{padding:calc(64px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom))}#drawer .big{max-height:34vh;margin-inline:auto}
+}
+@media (max-width:900px) and (max-height:620px){#rx .tjp{margin-top:5px}#rx .prl{margin-top:7px}#rx .acts{margin-top:10px}#rx .acts button{padding:11px 16px}#rx h2{font-size:25px}#rx .more p{font-size:13.5px;line-height:1.45;padding-top:8px}#rx .pv small{font-size:12.5px}}
+</style>
+</head>
+<body>
+
+<!-- ESCENA -->
+<div id="scene" aria-label="Interno del locale Ramen Boy, esplorabile">
+  <div id="world" class="free">
+    <div class="bg"></div>
+    <div class="steam" style="left:39.6%;top:53%"></div>
+    <div class="steam" style="left:52%;top:52%;animation-delay:1.4s"></div>
+    <div class="steam" style="left:64%;top:51%;animation-delay:2.6s"></div>
+    <div class="glow"></div>
+
+    <button class="hs" style="left:53.52%;top:64.2%" data-open="ramen" aria-label="Il nostro ramen"><span class="dot">+</span><span class="tag"><b data-t="h1">🍜 Il nostro ramen</b><small data-t="h1s">Clicca per vedere il menù</small></span></button>
+    <button class="hs" style="left:47.29%;top:53.91%" data-open="sake" aria-label="Carta dei sake"><span class="dot">+</span><span class="tag"><b data-t="h2">Carta dei sake</b><small data-t="h2s">Scegli una bottiglia e scopri la sua origine</small></span></button>
+    <button class="hs flip" style="left:55.12%;top:78.44%" data-open="prenota" aria-label="Prenota"><span class="dot">+</span><span class="tag"><b data-t="h3">🏮 Il locale / Prenota</b><small data-t="h3s">Riserva il tuo sgabello</small></span></button>
+    <button class="hs flip" style="left:78.70%;top:51.56%" data-open="storia" aria-label="La storia"><span class="dot">+</span><span class="tag"><b data-t="h4">🐱 Storia</b><small data-t="h4s">Lo chef, il brodo, il Giappone</small></span></button>
+  </div>
+</div>
+
+<!-- UI -->
+<div id="ui">
+  <header class="glass rv">
+    <div class="brand"><img src="img/logo-icona.webp" alt="" class="bi"><div><img src="img/logo-menu.webp" alt="Ramen Boy" class="bn"><span class="j" lang="ja">ラーメンボーイ</span></div></div>
+    <nav><ul>
+      <li><a href="#" class="act" data-nav="home" data-t="home">Inizio</a></li>
+      <li><a href="#" data-open="ramen" data-t="menu">Menù</a></li>
+      <li><a href="#" data-open="prenota" data-t="navbook">Prenota</a></li>
+      <li><a href="#" data-open="storia" data-t="exp">Esperienza</a></li>
+    </ul></nav>
+    <div class="ctl"><div class="lang"><button class="cb lb" aria-haspopup="true" aria-expanded="false" data-a="lang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b class="lc">IT</b><svg class="ch" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="lm"><button data-lang="it" lang="it">Italiano</button><button data-lang="en" lang="en">English</button><button data-lang="de" lang="de">Deutsch</button></div></div><button class="cb sb" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="17.500" cy="16" r="2.700"/><path class="sl" d="M3 3l18 18"/></svg></button><button class="cta" data-open="prenota" data-t="book">Prenota</button></div>
+  </header>
+
+  <aside id="explore" class="glass rv d1">
+    <h3 data-t="explore">ESPLORA IL BANCONE</h3>
+    <button class="act" data-cam="home" data-t="c1">Il bancone</button>
+    <button data-cam="menu" data-t="c2">Menù interattivo</button>
+    <button data-cam="sake" data-t="c3">Bevande &amp; sake</button>
+    <button data-cam="wall" data-t="c4">Atmosfera izakaya</button>
+  </aside>
+
+  <div id="right">
+    <div class="card glass rv d2"><h4 data-t="stool">Prenota il tuo sgabello</h4><button class="btn2" data-open="prenota" data-t="avail">Vedi disponibilità</button></div>
+    <div class="card glass rv d3">
+      <div class="dish">
+        <div class="ph"><img src="img/piatti/shoyu.webp" alt="" onerror="this.remove()"></div>
+        <div><b>Shoyu Ramen Signature</b><small>Wagyu Miyazaki A5 · 24 €</small><button class="btn2" data-open="ramen" data-t="details">Vedi dettagli</button></div>
+      </div>
+    </div>
+  </div>
+
+<nav id="mtab" class="glass rv d2"><button data-open="ramen"><i>🍜</i>Ramen</button><button data-open="sake"><i>🍶</i>Sake</button><button data-open="storia"><i>👨‍🍳</i><span data-t="exp">Esperienza</span></button></nav>
+
+  <div id="compass" class="glass rv d4"><b class="n">N</b><b class="s">S</b><b class="e">E</b><b class="w">O</b><div class="needle" id="needle"></div></div>
+  <div id="hint" class="glass rv d5"><span><i>◆</i><u data-t="d1">Trascina per esplorare</u></span><span><i>◆</i><u data-t="d2">Scorri per avvicinarti</u></span><span><i>◆</i><u data-t="d3">Tocca i + per scoprire</u></span></div>
+</div>
+
+<section id="rx" aria-label="I nostri ramen" aria-hidden="true">
+  <div class="bgs" id="rxB"><div class="bg"></div></div>
+  <div class="grain in"></div>
+  <div class="bits in" id="rxI" aria-hidden="true"></div>
+  <div class="stage">
+    <button class="mover" id="rxM" aria-label="Mostra la descrizione"><img class="spin" id="rxS" alt="" draggable="false"></button>
+    <div class="vap in"></div><div class="vap b in"></div>
+    <div class="calls" id="rxC" aria-hidden="true"></div>
+  </div>
+  <div class="txt in" aria-live="polite">
+    <h2 id="rxH"></h2><div class="tjp" id="rxJ" lang="ja"></div><div class="prl"><span class="pr" id="rxP"></span><span id="rxT"></span></div>
+    <div class="more"><div><p id="rxD"></p><ul id="rxL"></ul></div></div>
+    <div class="acts"><button class="p" id="rxO">Scopri il piatto</button><button class="q" data-open="prenota" data-t="navbook">Prenota</button></div>
+  </div>
+  <div class="top in"><button class="back" id="rxX" data-t="back"></button><div class="ctl"><div class="lang"><button class="cb lb" aria-haspopup="true" aria-expanded="false" data-a="lang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b class="lc">IT</b><svg class="ch" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="lm"><button data-lang="it" lang="it">Italiano</button><button data-lang="en" lang="en">English</button><button data-lang="de" lang="de">Deutsch</button></div></div><button class="cb sb" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="17.500" cy="16" r="2.700"/><path class="sl" d="M3 3l18 18"/></svg></button></div></div>
+  <button class="nav prev in" data-d="-1"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button class="nav next in" data-d="1"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/></svg></button>
+  <div class="pager in" id="rxG"><button data-d="-1">‹</button><span id="rxN" role="status"></span><button data-d="1">›</button></div>
+</section>
+<section id="shelf" aria-hidden="true">
+  <div class="sc"><div class="sw" id="shW"></div></div>
+  <div class="top"><button class="back" id="shX" data-t="back"></button><div class="ctl"><div class="lang"><button class="cb lb" aria-haspopup="true" aria-expanded="false" data-a="lang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b class="lc">IT</b><svg class="ch" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="lm"><button data-lang="it" lang="it">Italiano</button><button data-lang="en" lang="en">English</button><button data-lang="de" lang="de">Deutsch</button></div></div><button class="cb sb" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="17.500" cy="16" r="2.700"/><path class="sl" d="M3 3l18 18"/></svg></button></div></div>
+</section>
+<div id="shade"></div>
+<aside id="drawer" aria-live="polite"><button class="x" id="dx" aria-label="Chiudi">✕</button><div id="dc"></div></aside>
+
+<!-- INTRO -->
+<div id="doors">
+  <div class="dw l"><i></i></div><div class="dw r"><i></i></div>
+  <div class="fr l"><i></i><b style="left:9%;top:29.500%"></b><b style="left:9%;top:73%;animation-delay:-2s"></b></div><div class="fr r"><i></i><b style="left:91%;top:31%;animation-delay:-3.4s"></b></div>
+</div>
+<div id="enter"><button class="cta" id="goIn" data-t="enter">Entra</button><button id="goMute" data-t="enterm">Entra senza audio</button></div>
+<div id="intro">
+  <div id="logoIntro">
+    <img src="img/logo.webp" alt="Ramen Boy" class="ilogo">
+    <span class="j">ラーメンボーイ</span>
+    <div class="line"></div>
+    <span class="sub">Izakaya · Como · Ponte Tresa</span>
+  </div>
+</div>
+<canvas id="petals"></canvas>
+<button id="skip" data-t="skip">Salta intro →</button>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const B=document.body, reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const WA='393664883392';
+
+/* ---- Pétalos (canvas) ---- */
+const cv=$('#petals'),cx=cv.getContext('2d');let W,H,dpr=Math.min(devicePixelRatio||1,2),P=[],target=innerWidth<=900?34:70;
+function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',size);size();
+function mk(init){const s=6+Math.random()*10;return{x:Math.random()*W,y:init?Math.random()*H:-20,s,vy:.5+Math.random()*1.1,vx:-.3+Math.random()*.9,r:Math.random()*6.28,vr:(Math.random()-.5)*.04,ph:Math.random()*6.28,sw:.4+Math.random()*1,h:340+Math.random()*18,l:78+Math.random()*12}}
+for(let i=0;i<target;i++)P.push(mk(true));
+function petal(p){cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.scale(1,.55+.45*Math.abs(Math.sin(p.ph)));
+  cx.fillStyle=`hsla(${p.h},85%,${p.l}%,.92)`;cx.beginPath();
+  cx.moveTo(0,-p.s);cx.bezierCurveTo(p.s*.9,-p.s*.7,p.s*.8,p.s*.6,0,p.s);cx.bezierCurveTo(-p.s*.8,p.s*.6,-p.s*.9,-p.s*.7,0,-p.s*.25);cx.bezierCurveTo(-p.s*.15,-p.s*.6,p.s*.15,-p.s*.6,0,-p.s);cx.fill();cx.restore()}
+/* Modo ligero: mide la fluidez real. 1 = sin desenfoques ni vapor y menos pétalos; 2 = sin pétalos */
+let lite=0;
+function setLite(n){if(n<=lite)return;lite=n;B.classList.add('lite');target=innerWidth<=900?8:16;P.length=Math.min(P.length,target);if(n>1){B.classList.add('lite2');target=0;P=[];cx.clearRect(0,0,W,H)}}
+(()=>{const q=/[?&]lite=?(\d?)/.exec(location.search),nc=navigator.connection;if(q&&q[1]==='0')return; // ?lite=0: siempre con todos los efectos
+  if(q)setTimeout(()=>setLite(+q[1]||1));
+  else if((nc&&nc.saveData)||(navigator.deviceMemory&&navigator.deviceMemory<=2))setTimeout(()=>setLite(1));
+  let p=0,s=0,n=0,bad=0,from=performance.now()+1500;
+  requestAnimationFrame(function f(t){const d=t-p;p=t;
+    if(t>from&&d<400){s+=d;n++;            // d>=400: pestaña oculta o carga puntual, no cuenta
+      if(s>=1500){bad=s/n>29?bad+1:0;s=n=0; // más de 29 ms por imagen = menos de 35 por segundo
+        if(bad>=2){setLite(lite+1);bad=0;from=t+1200}}}
+    if(lite<2)requestAnimationFrame(f)})})();
+let last=0;
+function loop(t){if(lite>1)return;const dt=Math.min((t-last)/16.7||1,3);last=t;cx.clearRect(0,0,W,H);
+  P.forEach((p,i)=>{p.y+=p.vy*dt;p.x+=(p.vx+Math.sin(p.ph)*p.sw)*dt*.7;p.r+=p.vr*dt;p.ph+=.03*dt;
+    if(p.y>H+20||p.x>W+30||p.x<-30){if(P.length>target){P.splice(i,1)}else P[i]=mk(false)}
+    petal(p)});
+  while(P.length<target)P.push(mk(false));
+  requestAnimationFrame(loop)}
+if(!reduce)requestAnimationFrame(loop);else{target=0;P=[]}
+
+/* ---- Cámara: drag / wheel / presets ---- */
+const sc=$('#scene'),wd=$('#world');
+const IW=1493,IH=640;            // proporción de img/barra.webp
+const mob=()=>innerWidth<=900;
+/* fx, fy = punto de la foto (0–1) en el centro de la pantalla; z = zoom */
+const presets={home:{fx:.525,fy:.5,z:1.04},menu:{fx:.50,fy:.64,z:1.9},sake:{fx:.43,fy:.5,z:2},wall:{fx:.78,fy:.47,z:1.6}};
+let cam={...presets.home},bw=0,bh=0;
+function base(){const k=Math.max(innerWidth/IW,innerHeight/IH);bw=IW*k;bh=IH*k;wd.style.width=bw+'px';wd.style.height=bh+'px'}
+function apply(){const hx=innerWidth/2/(bw*cam.z),hy=innerHeight/2/(bh*cam.z);
+  cam.fx=Math.max(hx,Math.min(1-hx,cam.fx));cam.fy=Math.max(hy,Math.min(1-hy,cam.fy));
+  wd.style.transform=`translate(${innerWidth/2-cam.fx*bw*cam.z}px,${innerHeight/2-cam.fy*bh*cam.z}px) scale(${cam.z})`;
+  wd.style.setProperty('--iz',1/cam.z);$('#needle').style.setProperty('--r',((cam.fx-.5)*120)+'deg')}
+function go(name){const p=presets[name];cam={...p,z:mob()&&name!=='home'?1+(p.z-1)*.35:p.z};wd.classList.remove('free');apply();
+  $$('#explore button').forEach(b=>b.classList.toggle('act',b.dataset.cam===name));}
+$$('#explore button').forEach(b=>b.onclick=()=>go(b.dataset.cam));
+let dr=null;
+sc.addEventListener('pointerdown',e=>{if(!B.classList.contains('ui-on')||e.target.closest('.hs'))return;dr={x:e.clientX,y:e.clientY,cx:cam.fx,cy:cam.fy};sc.classList.add('drag');wd.classList.add('free');sc.setPointerCapture(e.pointerId)});
+sc.addEventListener('pointermove',e=>{if(dr){cam.fx=dr.cx-(e.clientX-dr.x)/(bw*cam.z);cam.fy=dr.cy-(e.clientY-dr.y)/(bh*cam.z);apply()}});
+['pointerup','pointercancel'].forEach(ev=>sc.addEventListener(ev,()=>{dr=null;sc.classList.remove('drag')}));
+sc.addEventListener('wheel',e=>{if(!B.classList.contains('ui-on'))return;e.preventDefault();wd.classList.add('free');cam.z=Math.max(1,Math.min(2.4,cam.z-e.deltaY*.0012));apply()},{passive:false});
+addEventListener('resize',()=>{base();wd.classList.add('free');apply()});
+
+base();
+/* arranque: la escena "lejos" detrás de las puertas */
+function far(){const z=.74;wd.style.transform=`translate(${innerWidth/2-presets.home.fx*bw*z}px,${innerHeight/2-.5*bh*z}px) scale(${z})`}
+far();void wd.offsetWidth;
+/* ---- Timeline intro ---- */
+const T=[];let done=false;
+const at=(ms,fn)=>T.push(setTimeout(fn,ms)), calm=()=>{if(!lite)target=innerWidth<=900?14:30};
+const dG=$('#doors'),eG=$('#enter');
+function finish(){if(done)return;done=true;T.forEach(clearTimeout);
+  B.classList.add('zoom','skip');go('home');$('#intro').classList.add('fade');dG.style.display='none';eG.classList.remove('on');
+  setTimeout(()=>B.classList.add('ui-on'),300);setTimeout(()=>{B.classList.add('settled');calm()},900)}
+/* El navegador solo deja sonar algo después de un clic: por eso la puerta espera al visitante */
+let opened=false;
+function openDoors(sound){if(opened||done||!eG.classList.contains('on'))return;opened=true;
+  if(sound&&!snd.on())snd.toggle(true);snd.play('door');
+  eG.classList.remove('on');dG.classList.remove('idle','hint');dG.classList.add('opening');dG.style.cursor='default';
+  at(120,()=>{B.classList.add('zoom');go('home');calm()});   // la barra se enciende y se acerca
+  at(1650,()=>dG.classList.add('pass'));                     // cruzamos el marco
+  at(3300,()=>{dG.style.display='none';B.classList.add('ui-on')});
+  at(5000,()=>{B.classList.add('settled');done=true})}
+if(reduce){finish()}else{
+  const lg=$('#logoIntro');
+  at(900,()=>lg.classList.add('in'));                        // 1) logo
+  at(3900,()=>{lg.classList.add('out');dG.classList.add('on')}); // 2) el logo se disuelve
+  at(4500,()=>$('#intro').classList.add('fade'));            // 3) puertas cerradas
+  at(5700,()=>{eG.classList.add('on');dG.classList.add('idle');$('#goIn').focus({preventScroll:true})}); // 4) espera el clic
+  $('#goIn').onclick=()=>openDoors(true);dG.onclick=()=>openDoors(true);$('#goMute').onclick=()=>openDoors(false);
+  [$('#goIn')].forEach(e=>{e.addEventListener('pointerenter',()=>{if(!opened)dG.classList.add('hint')});e.addEventListener('pointerleave',()=>dG.classList.remove('hint'))});
+}
+$('#skip').onclick=()=>finish();
+if(/skip/.test(location.search))finish();
+
+/* ---- Paneles ---- */
+/* ---- Idiomas ---- */
+const LX={"it": {"fdd": "Data", "ftt": "Ora", "btl": "Bottiglia", "gls": "Calice", "allsake": "← Tutti i sake", "sakelist": "Carta dei sake", "opens": "Scopri il sake", "enter": "Entra", "enterm": "Entra senza audio", "home": "Inizio", "menu": "Menù", "navbook": "Prenota", "book": "Prenota", "exp": "Esperienza", "explore": "Esplora il bancone", "c1": "Il bancone", "c2": "I nostri ramen", "c3": "Bevande e sake", "c4": "Atmosfera izakaya", "stool": "Prenota il tuo sgabello", "avail": "Vedi disponibilità", "details": "Vedi dettagli", "skip": "Salta intro →", "h1": "🍜 Il nostro ramen", "h1s": "Clicca per vedere il menù", "h2": "Carta dei sake", "h2s": "Scegli una bottiglia e scopri la sua origine", "h3": "🏮 Il locale / Prenota", "h3s": "Riserva il tuo sgabello", "h4": "🐱 Storia", "h4s": "Lo chef, il brodo, il Giappone", "mcta": "🍜 Scopri il menù", "d1": "Trascina per esplorare", "d2": "Scorri per avvicinarti", "d3": "Tocca i + per scoprire", "back": "← Torna al bancone", "open": "Scopri il piatto", "close": "Chiudi descrizione", "of": "di", "son": "Attiva i suoni", "soff": "Disattiva i suoni", "prev": "Ramen precedente", "next": "Ramen successivo", "x": "Chiudi", "lang": "Lingua", "fn": "Nome", "ft": "Telefono", "fp": "persone", "f1": "persona", "fo": "Note (allergie, occasioni…)", "fs": "Invia su WhatsApp", "fh": "Aperto 12:00–14:30 · 18:30–22:30 · Chiuso il lunedì"}, "en": {"fdd": "Date", "ftt": "Time", "btl": "Bottle", "gls": "Glass", "allsake": "← All sake", "sakelist": "Sake list", "opens": "Discover the sake", "enter": "Come in", "enterm": "Enter without sound", "home": "Home", "menu": "Menu", "navbook": "Book", "book": "Book a table", "exp": "Our story", "explore": "Explore the counter", "c1": "The counter", "c2": "Our ramen", "c3": "Drinks & sake", "c4": "Izakaya vibe", "stool": "Book your stool", "avail": "Check availability", "details": "See details", "skip": "Skip intro →", "h1": "🍜 Our ramen", "h1s": "Click to see the menu", "h2": "Sake list", "h2s": "Pick a bottle and discover its origin", "h3": "🏮 The place / Book", "h3s": "Save your stool", "h4": "🐱 Our story", "h4s": "The chef, the broth, Japan", "mcta": "🍜 Discover the menu", "d1": "Drag to explore", "d2": "Scroll to zoom", "d3": "Tap the + to discover", "back": "← Back to the counter", "open": "Discover the dish", "close": "Close description", "of": "of", "son": "Turn sound on", "soff": "Turn sound off", "prev": "Previous ramen", "next": "Next ramen", "x": "Close", "lang": "Language", "fn": "Name", "ft": "Phone", "fp": "people", "f1": "person", "fo": "Notes (allergies, occasions…)", "fs": "Send on WhatsApp", "fh": "Open 12:00–14:30 · 18:30–22:30 · Closed on Mondays"}, "de": {"fdd": "Datum", "ftt": "Uhrzeit", "btl": "Flasche", "gls": "Glas", "allsake": "← Alle Sake", "sakelist": "Sake-Karte", "opens": "Sake entdecken", "enter": "Eintreten", "enterm": "Ohne Ton eintreten", "home": "Start", "menu": "Menü", "navbook": "Reservieren", "book": "Reservieren", "exp": "Über uns", "explore": "Theke entdecken", "c1": "Die Theke", "c2": "Unsere Ramen", "c3": "Getränke & Sake", "c4": "Izakaya-Atmosphäre", "stool": "Reservier deinen Hocker", "avail": "Verfügbarkeit prüfen", "details": "Details ansehen", "skip": "Intro überspringen →", "h1": "🍜 Unsere Ramen", "h1s": "Klick für das Menü", "h2": "Sake-Karte", "h2s": "Wähl eine Flasche und entdecke ihre Herkunft", "h3": "🏮 Das Lokal / Reservieren", "h3s": "Sichere dir deinen Hocker", "h4": "🐱 Geschichte", "h4s": "Der Koch, die Brühe, Japan", "mcta": "🍜 Menü entdecken", "d1": "Ziehen zum Erkunden", "d2": "Scrollen zum Zoomen", "d3": "Auf + tippen", "back": "← Zurück zur Theke", "open": "Gericht entdecken", "close": "Beschreibung schließen", "of": "von", "son": "Ton einschalten", "soff": "Ton ausschalten", "prev": "Vorheriges Ramen", "next": "Nächstes Ramen", "x": "Schließen", "lang": "Sprache", "fn": "Name", "ft": "Telefon", "fp": "Personen", "f1": "Person", "fo": "Anmerkungen (Allergien, Anlass…)", "fs": "Per WhatsApp senden", "fh": "Geöffnet 12:00–14:30 · 18:30–22:30 · Montag geschlossen"}};
+const PD={"it": {"sake": ["Bevande", "Carta dei sake", "Una selezione di sake e distillati giapponesi, da abbinare ai piatti dell’izakaya. Scegli una bottiglia per scoprire la sua origine.", "Segnaposto: qui andranno le bottiglie interattive."], "storia": ["Storia", "Lo chef e il brodo", "Lin Weitong, chef con certificazione “Rajuku” in Giappone, prepara ogni giorno brodi lunghi 8–12 ore e utilizza Wagyu Miyazaki A5 per i piatti d’eccellenza.", "Segnaposto: qui andrà la storia in scroll (brodo, chef, Giappone)."], "prenota": ["Prenota", "Riserva il tuo sgabello"]}, "en": {"sake": ["Drinks", "Sake list", "A selection of Japanese sake and spirits to pair with our izakaya dishes. Pick a bottle to discover its origin.", "Placeholder: the interactive bottles will go here."], "storia": ["Our story", "The chef and the broth", "Lin Weitong, a chef with “Rajuku” certification from Japan, prepares slow 8–12 hour broths every day and uses Miyazaki A5 Wagyu for the signature dishes.", "Placeholder: the scrolling story will go here (broth, chef, Japan)."], "prenota": ["Book", "Save your stool"]}, "de": {"sake": ["Getränke", "Sake-Karte", "Eine Auswahl an japanischem Sake und Spirituosen, passend zu unseren Izakaya-Gerichten. Wähl eine Flasche und entdecke ihre Herkunft.", "Platzhalter: Hier kommen die interaktiven Flaschen hin."], "storia": ["Geschichte", "Der Koch und die Brühe", "Lin Weitong, Koch mit „Rajuku“-Zertifizierung aus Japan, bereitet täglich Brühen zu, die 8–12 Stunden köcheln, und verwendet Miyazaki-A5-Wagyu für die Spitzengerichte.", "Platzhalter: Hier kommt die Geschichte zum Scrollen hin (Brühe, Koch, Japan)."], "prenota": ["Reservieren", "Sichere dir deinen Hocker"]}};
+const RT={"shoyu": [["Miyazaki A5 Wagyu", "12-hour shoyu broth, artisan noodles and thin slices of Miyazaki A5 Wagyu (striploin). The marbled fat melts into the broth for a deep, velvety umami. An exclusive dish by our Japan-certified chef."], ["Miyazaki-A5-Wagyu", "12 Stunden gekochte Shoyu-Brühe, handwerkliche Nudeln und feine Scheiben Miyazaki-A5-Wagyu (Striploin). Das marmorierte Fett schmilzt in der Brühe und sorgt für intensives, samtiges Umami. Ein exklusives Gericht unseres in Japan zertifizierten Kochs."]], "tantan": [["Spicy", "Pork broth with spicy sauce and pepper oil. Toppings: chashu, Asian-style minced meat, lotus chips, bok choy, spring onion, egg, peanuts, nori. You choose: mild, medium or super spicy."], ["Scharf", "Schweinebrühe mit scharfer Sauce und Pfefferöl. Toppings: Chashu, asiatisches Hackfleisch, Lotus-Chips, Pak Choi, Frühlingszwiebeln, Ei, Erdnüsse, Nori. Du entscheidest: mild, mittel oder superscharf."]], "black": [["Black garlic", "Classic pork broth with black garlic sauce. Toppings: chashu, marinated egg, bamboo, chopped onion, spring onion, narutomaki."], ["Schwarzer Knoblauch", "Klassische Schweinebrühe mit schwarzer Knoblauchsauce. Toppings: Chashu, mariniertes Ei, Bambus, gehackte Zwiebel, Frühlingszwiebeln, Narutomaki."]], "miso": [["With tonkatsu", "Pork and chicken broth with miso paste. Toppings: breaded tonkatsu, marinated egg, bamboo, narutomaki, sweetcorn, soybean sprouts, fried onion."], ["Mit Tonkatsu", "Schweine- und Hühnerbrühe mit Misopaste. Toppings: paniertes Tonkatsu, mariniertes Ei, Bambus, Narutomaki, Mais, Sojasprossen, Röstzwiebeln."]], "sapporo": [["", "Pork and chicken broth with a savoury salted sauce. Toppings: roast pork-neck chashu, marinated egg, bamboo, sweetcorn, narutomaki, spring onion, nori."], ["", "Schweine- und Hühnerbrühe mit salzig-würziger Sauce. Toppings: gebratenes Chashu vom Schweinenacken, mariniertes Ei, Bambus, Mais, Narutomaki, Frühlingszwiebeln, Nori."]], "tori": [["", "Classic chicken broth with a savoury salted sauce. Toppings: chicken chashu, marinated egg, bamboo, soybean sprouts, narutomaki, nori."], ["", "Klassische Hühnerbrühe mit salzig-würziger Sauce. Toppings: Hähnchen-Chashu, mariniertes Ei, Bambus, Sojasprossen, Narutomaki, Nori."]], "shifudo": [["Seafood", "Classic chicken broth with coconut sauce. Toppings: Argentine prawns, clams, squid, marinated egg, bamboo, narutomaki, spring onion."], ["Meeresfrüchte", "Klassische Hühnerbrühe mit Kokossauce. Toppings: argentinische Garnelen, Venusmuscheln, Calamari, mariniertes Ei, Bambus, Narutomaki, Frühlingszwiebeln."]], "bejitarian": [["Vegetarian", "Vegetarian broth of mixed mushrooms and vegetables. Toppings: fried Japanese tofu, shiitake mushrooms, mixed vegetables, baby corn. Regular or spicy."], ["Vegetarisch", "Vegetarische Brühe aus gemischten Pilzen und Gemüse. Toppings: frittierter japanischer Tofu, Shiitake, gemischtes Gemüse, Babymais. Normal oder scharf."]]};
+const ING={"Noodles artigianali": ["Artisan noodles", "Handwerkliche Nudeln"], "Brodo shoyu, 12 ore": ["12-hour shoyu broth", "Shoyu-Brühe, 12 Std."], "Chips di loto": ["Lotus chips", "Lotus-Chips"], "Bok choy": ["Bok choy", "Pak Choi"], "Ragù asiatico": ["Asian minced meat", "Asiatisches Hackfleisch"], "Uovo marinato": ["Marinated egg", "Mariniertes Ei"], "Cipolla tritata": ["Chopped onion", "Gehackte Zwiebel"], "Mais": ["Sweetcorn", "Mais"], "Bambù": ["Bamboo", "Bambus"], "Germogli di soia": ["Soybean sprouts", "Sojasprossen"], "Cipollotti": ["Spring onion", "Frühlingszwiebeln"], "Chashu di coppa": ["Pork-neck chashu", "Chashu vom Nacken"], "Chashu di pollo": ["Chicken chashu", "Hähnchen-Chashu"], "Calamari": ["Squid", "Calamari"], "Gamberi argentini": ["Argentine prawns", "Argentinische Garnelen"], "Vongole": ["Clams", "Venusmuscheln"], "Tofu fritto": ["Fried tofu", "Frittierter Tofu"], "Verdure miste": ["Mixed vegetables", "Gemischtes Gemüse"], "Baby mais": ["Baby corn", "Babymais"], "Wagyu Miyazaki A5": ["Miyazaki A5 Wagyu", "Miyazaki-A5-Wagyu"]};
+const META={sake:{jp:'日本酒',em:'🍶'},storia:{jp:'物語',em:'👨‍🍳'},prenota:{jp:'予約',form:true}};
+let lang='it';try{const q=localStorage.getItem('rb-lang');if(LX[q])lang=q}catch(e){}
+const t=k=>LX[lang][k], LI=()=>({en:0,de:1})[lang], ing=n=>lang==='it'||!ING[n]?n:ING[n][LI()];
+/* ================= SONIDO: todo generado, sin archivos ================= */
+const snd=(()=>{let ac,out,mus,mv=1,on=false,tm,nb;
+  const SC=[146.83,155.56,196,220,233.08,293.66,311.13,392,440,466.16,587.33];
+  function noise(c){const b=c.createBuffer(1,c.sampleRate*4,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+  /* cuerda pulsada tipo koto (Karplus-Strong) */
+  function koto(c,o,f,w,v){const sr=c.sampleRate,n=Math.round(sr/f),len=Math.round(sr*3),b=c.createBuffer(1,len,sr),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1);for(let i=n;i<len;i++)d[i]=(d[i-n]+d[i-n+1])*.498;
+    const s=c.createBufferSource(),g=c.createGain(),l=c.createBiquadFilter();l.type='lowpass';l.frequency.value=2600;s.buffer=b;g.gain.value=v;s.connect(l).connect(g).connect(o);s.start(w)}
+  /* furin: campanilla de viento */
+  function furin(c,o,w){[2093,3322,5010].forEach((f,i)=>{const s=c.createOscillator(),g=c.createGain();s.frequency.value=f*(1+Math.random()*.01);g.gain.setValueAtTime(.0001,w);g.gain.exponentialRampToValueAtTime(.022/(i+1),w+.006);g.gain.exponentialRampToValueAtTime(.0001,w+2.2-i*.5);s.connect(g).connect(o);s.start(w);s.stop(w+2.3)})}
+  /* fondo: cocina y vapor, muy bajo */
+  function bed(c,o){const s=c.createBufferSource(),l=c.createBiquadFilter(),g=c.createGain();s.buffer=noise(c);s.loop=true;l.type='bandpass';l.frequency.value=420;l.Q.value=.5;g.gain.value=.03;s.connect(l).connect(g).connect(o);s.start()}
+  function phrase(c,o,w){let i=Math.floor(Math.random()*6),k=3+Math.floor(Math.random()*4);for(let n=0;n<k;n++){koto(c,o,SC[i],w,.2+Math.random()*.1);i=Math.max(0,Math.min(SC.length-1,i+[-2,-1,1,1,2][Math.floor(Math.random()*5)]));w+=[.32,.48,.64,.96][Math.floor(Math.random()*4)]}if(Math.random()<.4)furin(c,o,w+.5)}
+  /* ---- efectos de cada objeto ---- */
+  function hit(c,o,w,fs,v,dec){fs.forEach((f,i)=>{const s=c.createOscillator(),g=c.createGain();s.frequency.value=f;g.gain.setValueAtTime(.0001,w);g.gain.exponentialRampToValueAtTime(v/(1+i*.6),w+.003);g.gain.exponentialRampToValueAtTime(.0001,w+dec/(1+i*.45));s.connect(g).connect(o);s.start(w);s.stop(w+dec+.05)})}
+  function puff(c,o,w,d,type,f0,f1,q,v,att){const s=c.createBufferSource(),l=c.createBiquadFilter(),g=c.createGain();s.buffer=c===ac?nb:noise(c);l.type=type;l.Q.value=q;l.frequency.setValueAtTime(f0,w);l.frequency.exponentialRampToValueAtTime(f1,w+d);g.gain.setValueAtTime(.0001,w);g.gain.exponentialRampToValueAtTime(v,w+(att||.01));g.gain.exponentialRampToValueAtTime(.0001,w+d);s.connect(l).connect(g).connect(o);s.start(w,Math.random()*2);s.stop(w+d+.02)}
+  function thud(c,o,w,f,v,d){const s=c.createOscillator(),g=c.createGain();s.frequency.setValueAtTime(f*1.9,w);s.frequency.exponentialRampToValueAtTime(f,w+.06);g.gain.setValueAtTime(.0001,w);g.gain.exponentialRampToValueAtTime(v,w+.004);g.gain.exponentialRampToValueAtTime(.0001,w+d);s.connect(g).connect(o);s.start(w);s.stop(w+d+.02)}
+  const FX={
+    /* roce entre botellas al pasar el ratón: cada una tiene su nota */
+    clink(c,o,w,i){const f=1750+((i||0)*7%11)*85;hit(c,o,w,[f,f*1.62,f*2.45],.075,.42);hit(c,o,w+.055,[f*1.13,f*1.9],.04,.3);thud(c,o,w,310,.05,.06)},
+    /* puerta corredera: roce de madera, traqueteo de las guías y tope final */
+    door(c,o,w){puff(c,o,w,1.75,'bandpass',260,520,.7,.34,.35);puff(c,o,w,1.6,'lowpass',160,110,.6,.5,.3);for(let i=0;i<15;i++){const x=.12+i*.1+Math.random()*.03;hit(c,o,w+x,[330+Math.random()*120,820],.035,.05)}thud(c,o,w+1.72,85,.5,.3);hit(c,o,w+1.72,[410,980],.09,.09);thud(c,o,w+1.86,78,.2,.2)},
+    /* botella: dos vidrios que se tocan y el sake al servirse */
+    sake(c,o,w){hit(c,o,w,[2350,3870,5920],.13,.75);hit(c,o,w+.11,[2790,4610,6900],.08,.6);for(let i=0;i<6;i++){const s=c.createOscillator(),g=c.createGain(),x=w+.42+i*.115,f=330+i*48;s.frequency.setValueAtTime(f,x);s.frequency.exponentialRampToValueAtTime(f*1.75,x+.07);g.gain.setValueAtTime(.0001,x);g.gain.exponentialRampToValueAtTime(.13,x+.015);g.gain.exponentialRampToValueAtTime(.0001,x+.095);s.connect(g).connect(o);s.start(x);s.stop(x+.1)}},
+    /* cuenco: cerámica sobre madera, palillos y vapor */
+    ramen(c,o,w){thud(c,o,w,130,.32,.16);hit(c,o,w,[910,1530,2480],.16,.38);hit(c,o,w+.2,[1650,2900],.13,.05);hit(c,o,w+.3,[1820,3100],.11,.05);puff(c,o,w+.15,1.1,'highpass',3800,5200,.4,.05,.3)},
+    /* taburete: arrastre corto y golpe de patas */
+    prenota(c,o,w){puff(c,o,w,.34,'bandpass',480,310,3.5,.42,.05);thud(c,o,w+.36,105,.5,.2);hit(c,o,w+.36,[290,640],.13,.1);thud(c,o,w+.45,120,.24,.14)},
+    /* carteles: papel que se mueve y un taiko suave */
+    storia(c,o,w){puff(c,o,w,.22,'bandpass',2600,4200,.8,.2,.03);puff(c,o,w+.16,.26,'bandpass',3300,2200,.8,.15,.04);thud(c,o,w+.34,72,.55,.75)},
+    /* bloque de madera para los botones del panel */
+    wood(c,o,w){hit(c,o,w,[760,1240],.2,.09);thud(c,o,w,240,.12,.07)},
+    hover(c,o,w){hit(c,o,w,[1560,2350],.028,.1)}
+  };
+  function next(){if(!on)return;if(mv)phrase(ac,mus,ac.currentTime+.1);tm=setTimeout(next,4500+Math.random()*2500)}
+  function init(){ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=0;out.connect(ac.destination);mus=ac.createGain();mus.gain.value=mv;mus.connect(out);bed(ac,mus);nb=noise(ac)}
+  function ui(){$$('.sb').forEach(b=>{b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',t(on?'soff':'son'));b.title=t(on?'soff':'son')})}
+  function fade(v){out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(v,ac.currentTime,.25)}
+  function toggle(quiet){on=!on;if(on){if(!ac)init();ac.resume();if(quiet)out.gain.value=.9;else fade(.9);tm=setTimeout(next,quiet?3200:0);if(!quiet)furin(ac,out,ac.currentTime+.15)}else{clearTimeout(tm);fade(0);setTimeout(()=>{if(!on)ac.suspend()},1200)}ui()}
+  document.addEventListener('visibilitychange',()=>{if(ac&&on)document.hidden?ac.suspend():ac.resume()});
+  return{toggle,ui,music(v){mv=v?1:0;if(mus){mus.gain.cancelScheduledValues(ac.currentTime);mus.gain.setTargetAtTime(mv,ac.currentTime,v?.9:.35)}},clink(i){if(on)FX.clink(ac,out,ac.currentTime+.01,i)},on:()=>on,_:{bed,phrase,furin,FX},play(k){if(on&&FX[k])FX[k](ac,out,ac.currentTime+.02)},tap(){if(on)koto(ac,out,587.33,ac.currentTime,.16)},
+    whoosh(){if(!on)return;const w=ac.currentTime,s=ac.createBufferSource(),l=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;l.type='bandpass';l.Q.value=.9;l.frequency.setValueAtTime(300,w);l.frequency.exponentialRampToValueAtTime(1800,w+.35);l.frequency.exponentialRampToValueAtTime(400,w+.8);g.gain.setValueAtTime(.0001,w);g.gain.exponentialRampToValueAtTime(.16,w+.3);g.gain.exponentialRampToValueAtTime(.0001,w+.85);s.connect(l).connect(g).connect(out);s.start(w);s.stop(w+.9)}}})();
+const dr_=$('#drawer'),dc=$('#dc'),shade=$('#shade');
+function openD(id,el){if(id==='ramen'){launch(el);return}if(id==='sake'){openShelf();return}const x=PD[lang][id];if(!x)return;snd.play(id);const d={...META[id],k:x[0],t:x[1],p:x[2],note:x[3]};
+  let h=`<div class="kick">${d.k}</div><h2>${d.t}</h2><div class="jp">${d.jp}</div>`;
+  if(d.form){h+=`<form id="rf" style="display:grid;gap:10px">
+    <input required name="n" placeholder="${t('fn')}" aria-label="${t('fn')}" style="${inp}">
+    <input required name="tel" type="tel" placeholder="${t('ft')}" aria-label="${t('ft')}" style="${inp}">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="fl">${t('fdd')}<input required name="d" type="date" style="${inp}"></label><label class="fl">${t('ftt')}<input required name="h" type="time" value="20:00" style="${inp}"></label></div>
+    <select name="p" style="${inp}">${[1,2,3,4,5,6,7,8].map(n=>`<option>${n} ${n>1?t('fp'):t('f1')}</option>`).join('')}</select>
+    <select name="s" style="${inp}"><option>Como — Via Tolomeo Gallio 5</option><option>Ponte Tresa</option></select>
+    <textarea name="no" rows="2" placeholder="${t('fo')}" style="${inp}"></textarea>
+    <button class="cta" type="submit">${t('fs')}</button></form>
+    <div class="ph-note" style="margin-top:14px">${t('fh')}</div>`}
+  else{h+=`<div class="big">${d.img?""  :d.em}${d.img?`<img src="img/piatti/${d.img}.webp" alt="" onerror="this.remove()">`:''}</div>`;
+    if(d.pr)h+=`<div class="price">${d.pr}</div>`;
+    h+=`<p>${d.p}</p>`}
+  dc.innerHTML=h;dr_.classList.add('open');shade.classList.add('on');
+  const f=$('#rf');if(f)f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));
+    const m=`Ciao Ramen Boy! Vorrei prenotare:\n• Nome: ${v.n}\n• Telefono: ${v.tel}\n• Sede: ${v.s}\n• Data: ${v.d} alle ${v.h}\n• Persone: ${parseInt(v.p)}${v.no?'\n• Note: '+v.no:''}`;
+    open(`https://wa.me/${WA}?text=${encodeURIComponent(m)}`,'_blank')};
+}
+const inp='background:rgba(255,255,255,.06);border:1px solid rgba(255,235,205,.2);color:#f4e9d6;padding:13px;font:inherit;font-size:14px;width:100%;border-radius:10px';
+function closeD(){dr_.classList.remove('open');shade.classList.remove('on')}
+$('#dx').onclick=closeD;shade.onclick=closeD;addEventListener('keydown',e=>{if(e.key==='Escape'&&dr_.classList.contains('open')){closeD();e.stopImmediatePropagation()}});
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){e.preventDefault();openD(o.dataset.open,o)}});
+/* ================= RAMEN: lanzamiento + pantalla ================= */
+const R=[{"id": "shoyu", "n": "Shoyu Ramen Signature", "jp": "特製醤油ラーメン", "k": "醤油", "p": "24,00 €", "t": "Wagyu Miyazaki A5", "d": "Brodo shoyu di 12 ore, noodles artigianali e fettine sottili di Wagyu Miyazaki A5 (Striploin). Il grasso marmorizzato si scioglie nel brodo creando un sapore umami intenso e vellutato. Un piatto esclusivo elaborato dal nostro chef certificato in Giappone.", "l": [["Wagyu Miyazaki A5", 57.7, 34.1], ["Noodles artigianali", 74.9, 57.4], ["Brodo shoyu, 12 ore", 38.5, 79.9]], "c": ["#1a0804", "#7d2f0b", "#f29a35", "#b23a17"], "b": ["petal", "chive"]}, {"id": "tantan", "n": "Tantan Men", "jp": "坦々麺", "k": "坦々", "p": "16,00 €", "t": "Piccante", "d": "Brodo di maiale con salsa piccante e olio pepe. Topping: chashu, ragù asiatico, chips di loto, bok choy, cipollotti, uovo, arachidi, alghe nori. Scegli tu: poco, medio o super piccante.", "l": [["Bok choy", 29.0, 40.2], ["Chips di loto", 67.7, 36.5], ["Ragù asiatico", 48.6, 47.4], ["Chashu", 74.0, 64.4]], "c": ["#2a0306", "#a3170f", "#ff7a33", "#d3201f"], "b": ["loto", "chive"]}, {"id": "black", "n": "Black Ramen", "jp": "黒にんにくラーメン", "k": "黒", "p": "14,50 €", "t": "Aglio nero", "d": "Brodo classico di maiale con salsa di aglio nero. Topping: chashu, uovo marinato, bambù, cipolla tritata, cipollotti, narutomaki.", "l": [["Uovo marinato", 31.5, 40.4], ["Chashu", 55.3, 33.3], ["Narutomaki", 53.8, 68.2], ["Cipolla tritata", 68.6, 61.7]], "c": ["#060507", "#211a26", "#7b5f4a", "#33233f"], "b": ["naruto", "uovo"]}, {"id": "miso", "n": "Sapporo Miso Ramen", "jp": "味噌札幌ラーメン", "k": "味噌", "p": "15,00 €", "t": "Con tonkatsu", "d": "Brodo di maiale e pollo con pasta di miso. Topping: tonkatsu impanata, uovo marinato, bambù, narutomaki, mais, germogli di soia, cipolla fritta.", "l": [["Mais", 35.2, 35.7], ["Bambù", 30.8, 64.3], ["Tonkatsu", 64.2, 36.9], ["Germogli di soia", 49.8, 72.7]], "c": ["#2c1005", "#ad5410", "#ffc263", "#dd6f1b"], "b": ["naruto", "uovo"]}, {"id": "sapporo", "n": "Sapporo Ramen", "jp": "札幌ラーメン", "k": "札幌", "p": "14,50 €", "t": "", "d": "Brodo di maiale e pollo, salsa dal gusto salato. Topping: chashu di coppa arrosto, uovo marinato, bambù, mais, narutomaki, cipollotti, alghe nori.", "l": [["Mais", 29.5, 61.9], ["Cipollotti", 49.7, 52.5], ["Chashu di coppa", 62.1, 36.2], ["Bambù", 71.0, 61.8]], "c": ["#241802", "#8a6206", "#ffe07a", "#b98a0e"], "b": ["naruto", "chive"]}, {"id": "tori", "n": "Tori Paitan Ramen", "jp": "鶏白湯ラーメン", "k": "鶏", "p": "14,50 €", "t": "", "d": "Brodo classico di pollo, salsa dal gusto salato. Topping: chashu di pollo, uovo marinato, bambù, germogli di soia, narutomaki, alghe nori.", "l": [["Germogli di soia", 29.5, 44.0], ["Bambù", 31.9, 65.7], ["Uovo marinato", 49.8, 47.8], ["Chashu di pollo", 65.3, 65.7]], "c": ["#2e1c12", "#94704e", "#fff0d2", "#c79f74"], "b": ["uovo", "naruto"]}, {"id": "shifudo", "n": "Shifudo Ramen", "jp": "四風堂ラーメン", "k": "海", "p": "16,00 €", "t": "Di mare", "d": "Brodo classico di pollo con salsa di cocco. Topping: gamberi argentini, vongole, calamari, uovo marinato, bambù, narutomaki, cipollotti.", "l": [["Calamari", 27.5, 52.6], ["Narutomaki", 48.3, 53.5], ["Gamberi argentini", 62.6, 47.7], ["Vongole", 57.9, 67.4]], "c": ["#03182a", "#0c4e75", "#86dbe2", "#17809f"], "b": ["naruto", "petal"]}, {"id": "bejitarian", "n": "Bejitarian Ramen", "jp": "ベジタリアンラーメン", "k": "菜", "p": "11,50 €", "t": "Vegetariano", "d": "Brodo vegetariano di funghi misti e verdure. Topping: tofu giapponese fritto, funghi shiitake, verdure miste, baby mais. Normale o piccante.", "l": [["Tofu fritto", 35.6, 33.6], ["Shiitake", 39.4, 76.7], ["Verdure miste", 68.3, 30.1], ["Baby mais", 62.9, 69.3]], "c": ["#06170b", "#28602d", "#c5e383", "#4c8d3b"], "b": ["shiitake", "chive"]}];
+const rx=$('#rx'),rM=$('#rxM'),rS=$('#rxS'),rB=$('#rxB'),win=$('#win'),wGlow=$('#winGlow');
+let ri=0,ang=0,spinning=true,busy=false,raf=0,lt=0;
+const wait=ms=>new Promise(r=>setTimeout(r,ms)), isInfo=()=>rx.classList.contains('info');
+/* A(): ruta de cada imagen */
+const A=p=>p;
+const SK=[{"id": "susuru", "n": "Sasaki Susuru", "jp": "佐々木 すする", "t": "Junmai", "v": [["45 €", "720"], ["16 €", "170"], ["7 €", "c"]], "d": "Il sake nato per il ramen. “Susuru” richiama il suono tipico del risucchio dei noodles.", "l": [], "c": ["#0a1a0c", "#2c5228", "#d9c98a", "#4f7a35"], "b": ["petal", "petal"], "x": [6.211, 39.199, 7.531, 49.896]}, {"id": "hakushika", "n": "Hakushika Yamadanishiki", "jp": "白鹿 山田錦", "t": "Honjozo", "v": [["48 €", "720"], ["8 €", "c"]], "d": "Gusto pulito e rinfrescante. Versatile, adatto a tutte le occasioni.", "l": [], "c": ["#141c1a", "#4c625b", "#e3efe2", "#7f9a8f"], "b": ["petal", "petal"], "x": [14.441, 39.199, 7.337, 49.896]}, {"id": "densho", "n": "Hatsumago Densho", "jp": "初孫 伝承", "t": "Honjozo", "v": [["38 €", "720"], ["7 €", "c"]], "d": "Gusto rotondo e corposo, con una leggera acidità ben bilanciata.", "l": [], "c": ["#241004", "#8a4a14", "#f3bd72", "#b8661f"], "b": ["petal", "petal"], "x": [22.516, 39.199, 7.259, 49.827]}, {"id": "onikoroshi", "n": "Dewanoyuki Onikoroshi", "jp": "出羽ノ雪 鬼ころし", "t": "Junmai", "v": [["38 €", "720"], ["7 €", "c"]], "d": "“Uccisore di demoni”. Secco, dal gusto ricco e tagliente.", "l": [], "c": ["#1f0405", "#8e1512", "#ffb04a", "#c62a1a"], "b": ["petal", "petal"], "x": [30.551, 38.992, 7.259, 49.965]}, {"id": "shogun", "n": "Sawanoizumi Shogun", "jp": "澤乃泉 将軍", "t": "Junmai Ginjo", "v": [["58 €", "720"], ["9 €", "c"]], "d": "Gusto cremoso, dolce e corposo. Prende il nome da un celebre shogun.", "l": [], "c": ["#150a0c", "#54282c", "#e6bfa6", "#8c3b38"], "b": ["petal", "petal"], "x": [38.587, 39.199, 7.026, 49.689]}, {"id": "konishi", "n": "Konishi Hiyashibori", "jp": "小西 冷やしぼり", "t": "Daiginjo", "v": [["38 €", "720"], ["7 €", "c"]], "d": "Elegante, fruttato e floreale. Perfetto con piatti giapponesi ed europei.", "l": [], "c": ["#231505", "#80581c", "#ffdf9c", "#b98332"], "b": ["petal", "petal"], "x": [46.467, 39.337, 7.22, 49.551]}, {"id": "kappa", "n": "Yonetsuru Pink Kappa", "jp": "米鶴 ピンクかっぱ", "t": "Junmai", "v": [["45 €", "720"], ["8 €", "c"]], "d": "Sake rosato. Gusto leggero, dolce, fruttato e leggermente acido.", "l": [], "c": ["#2b0b18", "#9c3a5b", "#ffc6d2", "#d0637f"], "b": ["petal", "petal"], "x": [54.348, 39.199, 7.22, 49.758]}, {"id": "zao", "n": "Zao K", "jp": "蔵王 K", "t": "Junmai", "v": [["52 €", "720"], ["8 €", "c"]], "d": "Umami iniziale, poi rinfrescante e secco sul finale. Aromi fruttati ed esotici.", "l": [], "c": ["#170d06", "#5e3a1c", "#eec98e", "#93602b"], "b": ["petal", "petal"], "x": [62.345, 39.199, 7.182, 49.896]}, {"id": "kenbishi", "n": "Kenbishi Kuromatsu", "jp": "剣菱 黒松", "t": "Futsushu", "v": [["52 €", "900"], ["15 €", "170"], ["6 €", "c"]], "d": "Blend maturato fino a 3 anni. Gusto pieno, persistente e decisamente umami.", "l": [], "c": ["#0b0908", "#41332a", "#e9d6b4", "#7a5434"], "b": ["petal", "petal"], "x": [70.342, 39.061, 7.298, 49.965]}, {"id": "yukikoibana", "n": "Hatsumago Yukikoibana", "jp": "初孫 雪恋花", "t": "Sparkling", "v": [["29 €", "500"]], "d": "Sake frizzante, delicato ma deciso. Seconda fermentazione in bottiglia.", "l": [], "c": ["#0c1a26", "#3d6680", "#e8f6fb", "#7ba6bb"], "b": ["bubble", "bubble"], "x": [78.183, 37.129, 7.492, 51.898]}, {"id": "tatenokawa", "n": "Tatenokawa Kyuryu 33%", "jp": "楯野川 急流", "t": "Junmai Daiginjo", "v": [["120 €", "720"]], "d": "Aroma delicato e ricco di frutta matura. Ogni sorso è pieno di umami, con un retrogusto persistente.", "l": [], "c": ["#070b1c", "#26346b", "#dccb9a", "#3f4f96"], "b": ["petal", "petal"], "x": [86.258, 39.061, 7.958, 50.173]}];
+Object.assign(RT,{"susuru": [["Junmai", "The sake born for ramen. “Susuru” is the sound of slurping noodles."], ["Junmai", "Der Sake, der für Ramen gemacht ist. „Susuru“ ist das Geräusch beim Schlürfen der Nudeln."]], "hakushika": [["Honjozo", "Clean, refreshing taste. Versatile, right for any occasion."], ["Honjozo", "Klarer, erfrischender Geschmack. Vielseitig und für jeden Anlass geeignet."]], "densho": [["Honjozo", "Round and full-bodied, with a light, well-balanced acidity."], ["Honjozo", "Rund und vollmundig, mit leichter, gut ausgewogener Säure."]], "onikoroshi": [["Junmai", "“Demon slayer”. Dry, with a rich, sharp taste."], ["Junmai", "„Dämonentöter“. Trocken, mit reichem, scharfem Geschmack."]], "shogun": [["Junmai Ginjo", "Creamy, sweet and full-bodied. Named after a famous shogun."], ["Junmai Ginjo", "Cremig, süß und vollmundig. Benannt nach einem berühmten Shogun."]], "konishi": [["Daiginjo", "Elegant, fruity and floral. Perfect with both Japanese and European dishes."], ["Daiginjo", "Elegant, fruchtig und blumig. Passt perfekt zu japanischen und europäischen Gerichten."]], "kappa": [["Junmai", "Pink sake. Light, sweet and fruity, with a gentle acidity."], ["Junmai", "Rosé-Sake. Leicht, süß und fruchtig, mit sanfter Säure."]], "zao": [["Junmai", "Umami at first, then refreshing with a dry finish. Fruity, exotic aromas."], ["Junmai", "Erst Umami, dann erfrischend mit trockenem Abgang. Fruchtige, exotische Aromen."]], "kenbishi": [["Futsushu", "A blend aged up to 3 years. Full, long-lasting and deeply umami."], ["Futsushu", "Bis zu 3 Jahre gereifter Blend. Voll, lang anhaltend und ausgeprägt umami."]], "yukikoibana": [["Sparkling", "Sparkling sake, delicate yet bold. Second fermentation in the bottle."], ["Sparkling", "Schäumender Sake, zart und doch kräftig. Zweite Gärung in der Flasche."]], "tatenokawa": [["Junmai Daiginjo", "A delicate aroma rich in ripe fruit. Every sip is full of umami, with a lingering aftertaste."], ["Junmai Daiginjo", "Zartes Aroma voller reifer Früchte. Jeder Schluck ist voller Umami, mit langem Nachhall."]]});
+let C=R,sway=0;const isS=()=>C===SK;
+const src=r=>A(r.v?`img/sake/${r.id}.webp`:`img/piatti/${r.id}.webp`);
+/* precarga cuando ya se ve la barra */
+setTimeout(()=>R.forEach(r=>{new Image().src=src(r)}),reduce?0:6000);
+[R,SK].forEach(q=>q.forEach((r,i)=>{r.i=i}));
+const BIT={bubble:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="rgba(255,255,255,.14)" stroke="#fff" stroke-opacity=".75" stroke-width="2"/><circle cx="14" cy="14" r="3.500" fill="#fff" fill-opacity=".8"/></svg>',petal:'<svg viewBox="0 0 40 40"><path d="M20 3C33 9 34 27 20 37 6 27 7 9 17 5l3 5z" fill="#ffb3c7"/></svg>',
+ chive:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="15" ry="12" fill="none" stroke="#5fae3a" stroke-width="6"/><ellipse cx="20" cy="20" rx="15" ry="12" fill="none" stroke="#b9e08a" stroke-width="2"/></svg>'};
+const SPOT=[[36,11,4.6,0,0],[97,70,5,3,1],[36,90,3.6,0,1],[93,89,6,0,0],[-2,82,9,5,1],[22,8,2.4,1,1],[18,91,2.8,1,0],[58,2,2.6,0,1]];
+function bits(r){$('#rxI').innerHTML=SPOT.map(([l,t,w,b,k],i)=>{const n=r.b[k],sm=BIT[n]?.55:1;
+  const st=`--l:${l}%;--t:${t}%;--w:calc(${w*sm}vw + ${10*sm}px);--b:${b}px;--d:${7+i*1.1}s;--r0:${-20+i*9}deg;--r1:${15+i*17}deg;animation-delay:-${i*1.7}s`;
+  return BIT[n]?BIT[n].replace('<svg',`<svg style="${st}"`):`<img src="${A(`img/bits/${n}.webp`)}" alt="" style="${st}">`}).join('')}
+/* líneas a los ingredientes: dos a la izquierda, el resto a la derecha */
+function calls(r){const L=[...r.l].sort((a,b)=>a[1]-b[1]),nl=L.length>3?2:1,lf=L.slice(0,nl).sort((a,b)=>a[2]-b[2]),rt=L.slice(nl).sort((a,b)=>a[2]-b[2]);
+  const slot=[...lf.map((p,i)=>[p,nl>1?[13,i?93:7]:[12,92],'L']),...rt.map((p,i)=>[p,[91,i?88:12],'R'])];
+  $('#rxC').innerHTML='<svg viewBox="0 0 100 100">'+slot.map(([p,q],i)=>`<g style="--i:${i}"><path pathLength="1" d="M${q[0]} ${q[1]}L${p[1]} ${p[2]}"/><circle cx="${p[1]}" cy="${p[2]}" r=".9"/></g>`).join('')+'</svg>'+
+    slot.map(([p,q,s],i)=>`<span class="${s}" style="--i:${i};left:${q[0]}%;top:${q[1]}%">${ing(p[0])}</span>`).join('')}
+const tint=(el,r)=>['deep','mid','glow','sec'].forEach((k,i)=>el.style.setProperty('--'+k,r.c[i]));
+/* todo lo que cambia con el idioma */
+function words(r){const w=lang==='it'?[r.t,r.d]:RT[r.id][LI()];$('#rxN').innerHTML=`<b>${r.i+1}</b> / ${C.length}`;$('#rxN').setAttribute('aria-label',`${r.i+1} ${t('of')} ${C.length}`);$('#rxT').textContent=r.v?'':w[0];$('#rxJ').innerHTML=r.jp+(r.v?`<i lang="${lang}">${r.t}</i>`:'');$('#rxP').innerHTML=r.v?r.v.map(([a,k])=>`<span class="pv">${a}<small>${k==='c'?t('gls'):k==='170'?'170 ml':t('btl')+' '+k+' ml'}</small></span>`).join(''):r.p;$('#rxX').textContent=t(r.v?'allsake':'back');$('#rxD').textContent=w[1];$('#rxO').textContent=t(isInfo()?'close':isS()?'opens':'open');rM.setAttribute('aria-label',t(isInfo()?'close':isS()?'opens':'open'));calls(r);fit()}
+/* móvil: la imagen ocupa justo lo que deja libre el texto, así los botones nunca quedan tapados */
+function fit(){const st=rx.style;if(!mob()){['--sz','--cy','--s','--dy'].forEach(k=>st.removeProperty(k));return}
+  const tx=rx.querySelector('.txt'),base=tx.offsetHeight-tx.querySelector('.more').offsetHeight,inf=$('#rxD').offsetHeight,top=62,
+    av=$('#rxG').offsetTop-base-top-12,s0=Math.max(110,Math.min(innerWidth*.95,av)),s1=Math.max(96,Math.min(s0,av-inf-4));
+  st.setProperty('--sz',s0+'px');st.setProperty('--cy',top+av/2+'px');st.setProperty('--s',s1/s0);st.setProperty('--dy',-inf/2+'px')}
+addEventListener('resize',fit);document.fonts&&document.fonts.ready.then(fit);
+function fill(r){words(r);$('#rxH').textContent=r.n;
+  rS.src=src(r);rS.alt=r.n;fit();bits(r);}
+/* giro continuo, plano como un disco */
+function tick(n){const dt=Math.min(n-lt,50);lt=n;if(spinning&&!reduce){if(isS()){sway+=dt*.0011;ang=Math.sin(sway)*2.6}else ang+=dt*.014}rS.style.transform=`rotate(${ang}deg)`;raf=requestAnimationFrame(tick)}
+function settle(){spinning=false;const a0=ang,a1=Math.round(ang/360)*360,t0=performance.now(),D=reduce?1:900;
+  return new Promise(res=>{(function f(t){const k=Math.max(0,Math.min(1,(t-t0)/D)),e=1-Math.pow(1-k,3);ang=a0+(a1-a0)*e;if(spinning)return res(false);k<1?requestAnimationFrame(f):res(true)})(t0)})}
+async function info(on){if(busy&&on)return;if(on)snd.tap();rx.classList.toggle('info',on);$('#rxO').textContent=t(on?'close':isS()?'opens':'open');rM.setAttribute('aria-label',t(on?'close':isS()?'opens':'open'));
+  if(on){if(await settle()&&isInfo())rx.classList.add('still')}else{rx.classList.remove('still');sway=0;spinning=true}}
+/* el color se abre en círculo desde donde se hizo clic y el cuenco aparece en su sitio */
+async function launch(from,k=-1){
+  if(busy||rx.classList.contains('on')||!B.classList.contains('ui-on'))return;busy=true;closeD();const sk=k>=0;C=sk?SK:R;ri=sk?k:0;rx.classList.toggle('sake',sk);snd.music(false);
+  const r=C[ri];fill(r);const im=new Image();im.src=src(r);im.decode&&await im.decode().catch(()=>{});
+  tint(rB.firstElementChild,r);ang=sk?0:-40;sway=0;spinning=true;
+  const b=from&&from.getBoundingClientRect(),x=b&&b.width?b.left+b.width/2:innerWidth/2,y=b&&b.width?b.top+b.height/2:innerHeight/2,rad=Math.hypot(innerWidth,innerHeight);
+  rB.style.setProperty('--ox',x+'px');rB.style.setProperty('--oy',y+'px');
+  rx.classList.add('on');rx.setAttribute('aria-hidden','false');B.classList.add('rx-go');snd.play(sk?'sake':'ramen');
+  raf=requestAnimationFrame(n=>{lt=n;tick(n)});
+  const w=rB.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${rad}px at ${x}px ${y}px)`}],{duration:reduce?1:950,easing:'cubic-bezier(.45,0,.15,1)',fill:'both'});
+  let k0=[{opacity:0,transform:'scale(.82)'},{opacity:1,transform:'none'}];
+  if(sk&&b){const q=rx.querySelector('.stage').getBoundingClientRect(); // la botella crece desde su sitio en la barra
+    k0=[{transform:`translate(${b.left+b.width/2-q.left-q.width/2}px,${b.top+b.height/2-q.top-q.height/2}px) scale(${b.height*.96/q.height})`},{transform:'none'}];from.classList.add('gone')}
+  const a=rM.animate(k0,{duration:reduce?1:900,delay:reduce||sk?0:380,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'});
+  setTimeout(()=>rx.classList.add('ready'),reduce?0:650);
+  await Promise.all([a.finished,w.finished]);rB.style.clipPath='none';w.cancel();busy=false;rM.focus({preventScroll:true});
+}
+async function show(i,dir){i=(i+C.length)%C.length;if(busy||i===ri)return;busy=true;isS()?snd.clink(i):snd.whoosh();info(false);
+  const r=C[i],im=new Image();im.src=src(r);rx.classList.add('sw');
+  const d=reduce?1:480,off=innerWidth*(mob()?.95:.62);
+  const out=rM.animate([{transform:'none',opacity:1},{transform:`translateX(${dir*off}px) rotate(${dir*(isS()?14:200)}deg) scale(${isS()?.9:.7})`,opacity:0}],{duration:d,easing:'cubic-bezier(.6,0,.9,.4)',fill:'forwards'});
+  const nb=document.createElement('div');nb.className='bg';tint(nb,r);rB.append(nb);
+  nb.animate([{opacity:0},{opacity:1}],{duration:reduce?1:1000,easing:'ease'}).finished.then(()=>{while(rB.firstElementChild!==nb)rB.firstElementChild.remove()});
+  await Promise.all([out.finished,im.decode?im.decode().catch(()=>{}):0]);
+  ri=i;fill(r);ang=0;
+  const inn=rM.animate([{transform:`translateX(${-dir*off}px) rotate(${-dir*(isS()?14:260)}deg) scale(${isS()?.9:.7})`,opacity:0},{transform:`translateX(${dir*14}px) rotate(${dir*(isS()?3:8)}deg) scale(${isS()?1:1.04})`,opacity:1,offset:.75},{transform:'none',opacity:1}],{duration:reduce?1:850,easing:'cubic-bezier(.2,.7,.3,1)'});
+  out.cancel();rx.classList.remove('sw');await inn.finished;busy=false}
+/* si se pulsa volver durante una animación, espera a que termine en vez de ignorar el clic */
+async function idle(){for(let i=0;i<100&&busy;i++)await wait(40);return!busy}
+async function leave(){if(busy&&!await idle()||!rx.classList.contains('on'))return;busy=true;info(false);rx.classList.remove('ready');
+  const sk=isS();$$('#shelf .gone').forEach(e=>e.classList.remove('gone'));
+  if(!sk){wd.style.transition='none';go('home');void wd.offsetWidth;wd.style.transition='';snd.music(true)}
+  const sr=rx.querySelector('.stage').getBoundingClientRect(),x=sr.left+sr.width/2,y=sr.top+sr.height/2,rad=Math.hypot(innerWidth,innerHeight),D=reduce?1:750;
+  const o={duration:D,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'};
+  const a=rM.animate([{transform:'none',opacity:1},{transform:'scale(.8)',opacity:0}],o);
+  const b=rB.animate([{clipPath:`circle(${rad}px at ${x}px ${y}px)`},{clipPath:`circle(0px at ${x}px ${y}px)`}],o);
+  await Promise.all([a.finished,b.finished]);rB.style.clipPath='';rx.classList.remove('on');rx.setAttribute('aria-hidden','true');a.cancel();b.cancel();cancelAnimationFrame(raf);if(!sk)B.classList.remove('rx-go');busy=false}
+/* ================= BARRA DE LOS SAKE ================= */
+const sh=$('#shelf'),shOn=()=>sh.classList.contains('on');
+$('#shW').innerHTML=`<img class="sbg" alt="" data-src="img/sake/bancone.webp">`+SK.map((r,i)=>`<button class="bt" data-s="${i}" style="left:${r.x[0]}%;top:${r.x[1]}%;width:${r.x[2]}%;height:${r.x[3]}%"><img alt="" draggable="false" data-src="img/sake/b/${r.id}.webp"><span>${r.n}</span></button>`).join('');
+let shp;const shLoad=()=>shp||(shp=Promise.all($$('#shW [data-src]').map(e=>{e.src=A(e.dataset.src);return e.decode?e.decode().catch(()=>{}):0})));
+setTimeout(shLoad,reduce?0:9000);
+async function openShelf(){if(busy||shOn()||!B.classList.contains('ui-on'))return;busy=true;closeD();snd.play('clink');snd.music(false);
+  const l=shLoad();B.classList.add('rx-go');go('sake');await Promise.all([l,wait(reduce?0:650)]);
+  sh.classList.add('on');sh.setAttribute('aria-hidden','false');const c=sh.querySelector('.sc');c.scrollLeft=(c.scrollWidth-c.clientWidth)*.055;
+  SK.forEach(r=>{new Image().src=src(r)});await wait(reduce?0:500);busy=false;$('#shX').focus({preventScroll:true})}
+async function closeShelf(){if(busy&&!await idle()||!shOn())return;busy=true;sh.classList.remove('on');sh.setAttribute('aria-hidden','true');go('home');snd.music(true);await wait(reduce?0:450);B.classList.remove('rx-go');busy=false}
+$('#shX').onclick=closeShelf;
+$$('#shelf .bt').forEach(b=>{const i=+b.dataset.s;
+  b.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse'||busy)return;b.classList.add('up');snd.clink(i)});
+  b.addEventListener('pointerleave',()=>b.classList.remove('up'));b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))snd.clink(i)});
+  b.onclick=()=>{b.classList.remove('up');launch(b,i)}});
+let sx=null,moved=false;
+rx.addEventListener('pointerdown',e=>{sx=e.clientX;moved=false});
+rx.addEventListener('pointerup',e=>{if(sx===null)return;const d=e.clientX-sx;sx=null;if(Math.abs(d)>55){moved=true;show(ri+(d<0?1:-1),d<0?-1:1)}});
+rx.addEventListener('pointercancel',()=>{sx=null});
+rM.onclick=()=>{if(moved){moved=false;return}info(!isInfo())};
+$('#rxO').onclick=()=>info(!isInfo());$('#rxX').onclick=leave;
+$$('#rx [data-d]').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;show(ri+d,-d)});
+addEventListener('keydown',e=>{if(!rx.classList.contains('on')||dr_.classList.contains('open'))return;
+  if(e.key==='Escape'){leave();e.stopImmediatePropagation()}else if(e.key==='ArrowRight'||e.key==='ArrowDown')show(ri+1,-1);else if(e.key==='ArrowLeft'||e.key==='ArrowUp')show(ri-1,1)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&shOn()&&!rx.classList.contains('on')&&!dr_.classList.contains('open'))closeShelf()});
+/* ---- idioma y sonido ---- */
+function setLang(l){lang=l;try{localStorage.setItem('rb-lang',l)}catch(e){}document.documentElement.lang=l;
+  $$('[data-t]').forEach(e=>{e.textContent=t(e.dataset.t)});$$('.lc').forEach(e=>{e.textContent=l.toUpperCase()});$$('[data-lang]').forEach(b=>b.setAttribute('aria-current',b.dataset.lang===l));
+  $$('.lb').forEach(b=>{b.setAttribute('aria-label',t('lang'))});$('#dx').setAttribute('aria-label',t('x'));$$('#rx [data-d]').forEach(b=>b.setAttribute('aria-label',t(b.dataset.d==='1'?'next':'prev')));
+  snd.ui();words(C[ri])}
+const shut=()=>$$('.lang').forEach(x=>{x.classList.remove('open');x.querySelector('.lb').setAttribute('aria-expanded','false')});
+document.addEventListener('click',e=>{const l=e.target.closest('.lb'),o=e.target.closest('[data-lang]');
+  if(l){const p=l.parentNode,w=!p.classList.contains('open');shut();p.classList.toggle('open',w);l.setAttribute('aria-expanded',w);return}
+  if(o)setLang(o.dataset.lang);shut();if(e.target.closest('.sb'))snd.toggle()});
+setLang(lang);
+$$('.hs').forEach(h=>h.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')snd.play('hover')}));
+document.addEventListener('click',e=>{if(e.target.closest('#explore button,.lb,[data-lang],#dx,#rxX,#shX'))snd.play('wood')});
+})();
+</script>
+</body>
+</html>
