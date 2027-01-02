@@ -405,6 +405,39 @@ body.lite2 #rx .bits>*{animation:none}body.lite2 #petals{display:none}
   #drawer{padding:calc(64px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom))}#drawer .big{max-height:34vh;margin-inline:auto}
 }
 @media (max-width:900px) and (max-height:620px){#rx .tjp{margin-top:5px}#rx .prl{margin-top:7px}#rx .acts{margin-top:10px}#rx .acts button{padding:11px 16px}#rx h2{font-size:25px}#rx .more p{font-size:13.5px;line-height:1.45;padding-top:8px}#rx .pv small{font-size:12.5px}}
+
+/* ===== v11: estante móvil (botella flotante + bokeh) ===== */
+#mshelf{display:none}
+@keyframes mfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes msh{0%,100%{transform:scaleX(1);opacity:.6}50%{transform:scaleX(.8);opacity:.32}}
+@media (max-width:900px){
+  #shelf .sc{display:none}
+  #mshelf{display:block;position:absolute;inset:0;overflow:hidden}
+  #mshelf .mbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;transform:scale(1.06);transition:transform 1.1s var(--ease);filter:brightness(.82) saturate(1.18) contrast(1.05)}
+  #shelf.on #mshelf .mbg{transform:none}
+  #mshelf .mveil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 46%,rgba(255,186,108,.26),rgba(255,186,108,0) 36%),radial-gradient(ellipse 60% 34% at 50% 60%,rgba(255,226,180,.06),rgba(12,6,2,0) 70%),linear-gradient(180deg,rgba(18,8,2,.55),transparent 22%,transparent 62%,rgba(12,6,2,.78))}
+  #mshelf .mtr{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  #mshelf .mtr::-webkit-scrollbar{display:none}
+  #mshelf .ms{flex:0 0 100%;width:100%;height:100%;position:relative;scroll-snap-align:center;scroll-snap-stop:always}
+  #mshelf .mb{position:absolute;left:50%;bottom:33%;height:46%;transform:translateX(-50%);z-index:1;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent;cursor:pointer}
+  #mshelf .mb img{height:100%;width:auto;max-width:84vw;display:block;animation:mfl 5.2s ease-in-out infinite;filter:drop-shadow(0 16px 16px rgba(10,4,0,.5));transition:opacity .25s}
+  #mshelf .mb::after{content:"";position:absolute;left:20%;right:20%;bottom:-9%;height:8%;border-radius:50%;background:rgba(44,14,2,.8);filter:blur(7px);z-index:-1;animation:msh 5.2s ease-in-out infinite}
+  #mshelf .mb.gone img{opacity:0;transition:none}
+  #mshelf .mf{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));text-align:center;color:#fff3dc;pointer-events:none;text-shadow:0 1px 4px #1a0a02,0 0 14px #1a0a02;padding:0 22px}
+  #mshelf .mn b{display:block;font-size:clamp(17px,5.2vw,22px);font-weight:600;line-height:1.2}
+  #mshelf .mn span{display:block;margin-top:3px;font-size:14px;opacity:.9;font-family:'Noto Serif JP',serif}
+  #mshelf .mc{margin-top:8px;font-size:13px;font-weight:600;letter-spacing:.06em}
+  #mshelf .mh{margin-top:6px;font-size:12px;opacity:.78}
+}
+@media (prefers-reduced-motion:reduce){#mshelf .mb img,#mshelf .mb::after{animation:none}}
+/* v13: fondo de bancón vertical en móvil */
+@media (max-width:900px){#world .bg{background-image:url(img/bancone-m.webp)}
+  #world .steam{width:7%;height:7%;left:25.4%!important;top:48%!important}#world .steam+.steam{left:51%!important;top:47%!important}#world .steam+.steam+.steam{display:none}}
+/* v14: al abrirse la puerta se encienden las linternas */
+@keyframes luci{0%{filter:brightness(.12) blur(6px)}28%{filter:brightness(.55) blur(4px)}36%{filter:brightness(.34) blur(3.5px)}58%{filter:brightness(.86) blur(1.5px)}66%{filter:brightness(.7) blur(1px)}100%{filter:brightness(1) blur(0)}}
+#world{filter:brightness(.12) blur(6px)}
+body.zoom #world{animation:luci 2.6s ease-out .25s backwards}
+@media (prefers-reduced-motion:reduce){body.zoom #world{animation:none}}
 </style>
 </head>
 <body>
@@ -482,6 +515,7 @@ body.lite2 #rx .bits>*{animation:none}body.lite2 #petals{display:none}
 </section>
 <section id="shelf" aria-hidden="true">
   <div class="sc"><div class="sw" id="shW"></div></div>
+  <div id="mshelf"></div>
   <div class="top"><button class="back" id="shX" data-t="back"></button><div class="ctl"><div class="lang"><button class="cb lb" aria-haspopup="true" aria-expanded="false" data-a="lang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b class="lc">IT</b><svg class="ch" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="lm"><button data-lang="it" lang="it">Italiano</button><button data-lang="en" lang="en">English</button><button data-lang="de" lang="de">Deutsch</button></div></div><button class="cb sb" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.7"/><circle cx="17.500" cy="16" r="2.700"/><path class="sl" d="M3 3l18 18"/></svg></button></div></div>
 </section>
 <div id="shade"></div>
@@ -547,12 +581,18 @@ const mob=()=>innerWidth<=900;
 /* fx, fy = punto de la foto (0–1) en el centro de la pantalla; z = zoom */
 const presets={home:{fx:.525,fy:.5,z:1.04},menu:{fx:.50,fy:.64,z:1.9},sake:{fx:.43,fy:.5,z:2},wall:{fx:.78,fy:.47,z:1.6}};
 let cam={...presets.home},bw=0,bh=0;
-function base(){const k=Math.max(innerWidth/IW,innerHeight/IH);bw=IW*k;bh=IH*k;wd.style.width=bw+'px';wd.style.height=bh+'px'}
+/* móvil: imagen vertical bancone-m (1119x1717); escritorio: barra.webp */
+const MW=1119,MH=1717;
+const mpresets={home:{fx:.416,fy:.5,z:1},menu:{fx:.52,fy:.55,z:1.9},sake:{fx:.34,fy:.47,z:2},wall:{fx:.85,fy:.45,z:1.6}};
+const HM={ramen:[54.5,55.3],sake:[30.2,47],prenota:[30.2,66],storia:[62.1,36.3]};
+function hotspots(){document.querySelectorAll('.hs').forEach(h=>{if(!h.dataset.hl){h.dataset.hl=h.style.left;h.dataset.ht=h.style.top}const m=mob()&&HM[h.dataset.open];h.style.left=m?m[0]+'%':h.dataset.hl;h.style.top=m?m[1]+'%':h.dataset.ht})}
+const PR=()=>mob()?mpresets:presets;
+function base(){const [W,H]=mob()?[MW,MH]:[IW,IH];const k=Math.max(innerWidth/W,innerHeight/H);bw=W*k;bh=H*k;wd.style.width=bw+'px';wd.style.height=bh+'px';hotspots()}
 function apply(){const hx=innerWidth/2/(bw*cam.z),hy=innerHeight/2/(bh*cam.z);
   cam.fx=Math.max(hx,Math.min(1-hx,cam.fx));cam.fy=Math.max(hy,Math.min(1-hy,cam.fy));
   wd.style.transform=`translate(${innerWidth/2-cam.fx*bw*cam.z}px,${innerHeight/2-cam.fy*bh*cam.z}px) scale(${cam.z})`;
   wd.style.setProperty('--iz',1/cam.z);$('#needle').style.setProperty('--r',((cam.fx-.5)*120)+'deg')}
-function go(name){const p=presets[name];cam={...p,z:mob()&&name!=='home'?1+(p.z-1)*.35:p.z};wd.classList.remove('free');apply();
+function go(name){const p=PR()[name];cam={...p,z:mob()&&name!=='home'?1+(p.z-1)*.35:p.z};wd.classList.remove('free');apply();
   $$('#explore button').forEach(b=>b.classList.toggle('act',b.dataset.cam===name));}
 $$('#explore button').forEach(b=>b.onclick=()=>go(b.dataset.cam));
 let dr=null;
@@ -564,7 +604,7 @@ addEventListener('resize',()=>{base();wd.classList.add('free');apply()});
 
 base();
 /* arranque: la escena "lejos" detrás de las puertas */
-function far(){const z=.74;wd.style.transform=`translate(${innerWidth/2-presets.home.fx*bw*z}px,${innerHeight/2-.5*bh*z}px) scale(${z})`}
+function far(){const z=.74;wd.style.transform=`translate(${innerWidth/2-PR().home.fx*bw*z}px,${innerHeight/2-.5*bh*z}px) scale(${z})`}
 far();void wd.offsetWidth;
 /* ---- Timeline intro ---- */
 const T=[];let done=false;
@@ -693,7 +733,8 @@ function calls(r){const L=[...r.l].sort((a,b)=>a[1]-b[1]),nl=L.length>3?2:1,lf=L
   const slot=[...lf.map((p,i)=>[p,nl>1?[13,i?93:7]:[12,92],'L']),...rt.map((p,i)=>[p,[91,i?88:12],'R'])];
   $('#rxC').innerHTML='<svg viewBox="0 0 100 100">'+slot.map(([p,q],i)=>`<g style="--i:${i}"><path pathLength="1" d="M${q[0]} ${q[1]}L${p[1]} ${p[2]}"/><circle cx="${p[1]}" cy="${p[2]}" r=".9"/></g>`).join('')+'</svg>'+
     slot.map(([p,q,s],i)=>`<span class="${s}" style="--i:${i};left:${q[0]}%;top:${q[1]}%">${ing(p[0])}</span>`).join('')}
-const tint=(el,r)=>['deep','mid','glow','sec'].forEach((k,i)=>el.style.setProperty('--'+k,r.c[i]));
+const BR=['#120804','#5e120d','#e0823a','#2a130b'];/* paleta de la marca para el sake */
+const tint=(el,r)=>['deep','mid','glow','sec'].forEach((k,i)=>el.style.setProperty('--'+k,r.v?BR[i]:r.c[i]));
 /* todo lo que cambia con el idioma */
 function words(r){const w=lang==='it'?[r.t,r.d]:RT[r.id][LI()];$('#rxN').innerHTML=`<b>${r.i+1}</b> / ${C.length}`;$('#rxN').setAttribute('aria-label',`${r.i+1} ${t('of')} ${C.length}`);$('#rxT').textContent=r.v?'':w[0];$('#rxJ').innerHTML=r.jp+(r.v?`<i lang="${lang}">${r.t}</i>`:'');$('#rxP').innerHTML=r.v?r.v.map(([a,k])=>`<span class="pv">${a}<small>${k==='c'?t('gls'):k==='170'?'170 ml':t('btl')+' '+k+' ml'}</small></span>`).join(''):r.p;$('#rxX').textContent=t(r.v?'allsake':'back');$('#rxD').textContent=w[1];$('#rxO').textContent=t(isInfo()?'close':isS()?'opens':'open');rM.setAttribute('aria-label',t(isInfo()?'close':isS()?'opens':'open'));calls(r);fit()}
 /* móvil: la imagen ocupa justo lo que deja libre el texto, así los botones nunca quedan tapados */
@@ -750,11 +791,17 @@ async function leave(){if(busy&&!await idle()||!rx.classList.contains('on'))retu
 /* ================= BARRA DE LOS SAKE ================= */
 const sh=$('#shelf'),shOn=()=>sh.classList.contains('on');
 $('#shW').innerHTML=`<img class="sbg" alt="" data-src="img/sake/bancone.webp">`+SK.map((r,i)=>`<button class="bt" data-s="${i}" style="left:${r.x[0]}%;top:${r.x[1]}%;width:${r.x[2]}%;height:${r.x[3]}%"><img alt="" draggable="false" data-src="img/sake/b/${r.id}.webp"><span>${r.n}</span></button>`).join('');
-let shp;const shLoad=()=>shp||(shp=Promise.all($$('#shW [data-src]').map(e=>{e.src=A(e.dataset.src);return e.decode?e.decode().catch(()=>{}):0})));
+/* ---- estante móvil: botella flotante deslizable ---- */
+$('#mshelf').innerHTML=`<img class="mbg" alt="" data-src="img/sake/m-bg.webp"><div class="mveil"></div><div class="mtr" id="mtr">`+SK.map((r,i)=>`<div class="ms"><button class="mb" data-s="${i}" aria-label="${r.n}"><img alt="" draggable="false" data-src="img/sake/b/${r.id}.webp"></button></div>`).join('')+`</div><div class="mf"><p class="mn"><b id="mnN"></b><span id="mnJ"></span></p><p class="mc" id="mC" aria-live="polite"></p><p class="mh" data-t="mh"></p></div>`;
+const mtr=$('#mtr'),mnN=$('#mnN'),mnJ=$('#mnJ'),mC=$('#mC');let mi=-1;
+const mSync=(play)=>{if(!mtr.clientWidth)return;/* oculto en escritorio */const i=Math.min(SK.length-1,Math.max(0,Math.round(mtr.scrollLeft/mtr.clientWidth)));if(i===mi)return;const prev=mi;mi=i;const r=SK[i];mnN.textContent=r.n;mnJ.textContent=r.jp;mC.innerHTML=`<b>${i+1}</b> / ${SK.length}`;if(play&&prev>=0)snd.clink(i)};
+mtr.addEventListener('scroll',()=>mSync(true),{passive:true});
+$$('#mshelf .mb').forEach(b=>b.onclick=()=>launch(b,+b.dataset.s));
+let shp;const shLoad=()=>shp||(shp=Promise.all($$('#shelf [data-src]').map(e=>{e.src=A(e.dataset.src);return e.decode?e.decode().catch(()=>{}):0})));
 setTimeout(shLoad,reduce?0:9000);
 async function openShelf(){if(busy||shOn()||!B.classList.contains('ui-on'))return;busy=true;closeD();snd.play('clink');snd.music(false);
   const l=shLoad();B.classList.add('rx-go');go('sake');await Promise.all([l,wait(reduce?0:650)]);
-  sh.classList.add('on');sh.setAttribute('aria-hidden','false');const c=sh.querySelector('.sc');c.scrollLeft=(c.scrollWidth-c.clientWidth)*.055;
+  sh.classList.add('on');sh.setAttribute('aria-hidden','false');const c=sh.querySelector('.sc');c.scrollLeft=(c.scrollWidth-c.clientWidth)*.055;mtr.scrollLeft=0;mSync(false);
   SK.forEach(r=>{new Image().src=src(r)});await wait(reduce?0:500);busy=false;$('#shX').focus({preventScroll:true})}
 async function closeShelf(){if(busy&&!await idle()||!shOn())return;busy=true;sh.classList.remove('on');sh.setAttribute('aria-hidden','true');go('home');snd.music(true);await wait(reduce?0:450);B.classList.remove('rx-go');busy=false}
 $('#shX').onclick=closeShelf;
@@ -781,6 +828,7 @@ const shut=()=>$$('.lang').forEach(x=>{x.classList.remove('open');x.querySelecto
 document.addEventListener('click',e=>{const l=e.target.closest('.lb'),o=e.target.closest('[data-lang]');
   if(l){const p=l.parentNode,w=!p.classList.contains('open');shut();p.classList.toggle('open',w);l.setAttribute('aria-expanded',w);return}
   if(o)setLang(o.dataset.lang);shut();if(e.target.closest('.sb'))snd.toggle()});
+Object.assign(LX.it,{mh:'Scorri per sfogliare · tocca la bottiglia'});Object.assign(LX.en,{mh:'Swipe to browse · tap the bottle'});Object.assign(LX.de,{mh:'Wischen zum Blättern · Flasche antippen'});
 setLang(lang);
 $$('.hs').forEach(h=>h.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')snd.play('hover')}));
 document.addEventListener('click',e=>{if(e.target.closest('#explore button,.lb,[data-lang],#dx,#rxX,#shX'))snd.play('wood')});
